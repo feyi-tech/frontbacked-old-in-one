@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Falha ao enviar mensagem",
+  "hello_chat_user": "Olá",
+  "hello_chat_user_desc_customer": "Você pode nos enviar uma mensagem aqui. Voltaremos a você em breve.",
+  "hello_chat_user_desc_admin": "É aqui que você verifica as mensagens dos clientes. Clique no botão abaixo para verificar e responder a novas mensagens.",
+  "send_message_label_customer": "Enviar mensagem",
+  "send_message_label_admin": "Verifique as mensagens",
+  "admin_chat_title": "Cliente",
+  "customer_chat_title": "Suporte ao cliente",
+  "text_input_placeholder": "Digite aqui e pressione Enter ...",
+  "failed_to_load_messages": "Falha ao carregar mensagens. Certifique -se de ter uma conexão estável à Internet.",
+  "delete": "Excluir",
+  "resend_message": "RE ENVIAR MENSAGEM",
+  "download_file": "Baixar arquivo",
+  "please_wait": "Por favor, aguarde...",
+  "chat_title": "Bater papo",
+  "chat_desc": "O bate -papo é criptografado de ponta a ponta.",
+  "send_message": "Enviar mensagem",
+  "add_file": "Adicionar arquivo",
+  "failed_to_download": "Falha ao baixar o arquivo"
+}

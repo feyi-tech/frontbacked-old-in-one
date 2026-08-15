@@ -1,0 +1,33 @@
+{
+  "name": "stickchat",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "open": "start http://localhost:3000",
+    "dev": "npm run open && next dev -p 3000",
+    "build": "next build",
+    "build-eb": "next build && next export -o build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@chakra-ui/icon": "^3.0.15",
+    "@chakra-ui/react": "^2.4.9",
+    "@emotion/react": "^11.10.5",
+    "@emotion/styled": "^11.10.5",
+    "axios": "^1.3.4",
+    "firebase": "^9.1.3",
+    "next": "13.1.5",
+    "react": "18.2.0",
+    "react-dom": "18.2.0",
+    "react-icons": "^4.7.1",
+    "react-loader-spinner": "^5.3.4",
+    "use-google-translate": "^1.0.23"
+  },
+  "devDependencies": {
+    "@types/node": "18.11.18",
+    "@types/react": "18.0.27",
+    "@types/react-dom": "18.0.10",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Kan bericht niet verzenden",
+  "hello_chat_user": "Hoi",
+  "hello_chat_user_desc_customer": "U kunt ons hier een bericht sturen. We zullen binnenkort contact met u opnemen.",
+  "hello_chat_user_desc_admin": "Dit waar u berichten op klanten controleert. Klik op de onderstaande knop om te controleren en te beantwoorden op nieuwe berichten.",
+  "send_message_label_customer": "Stuur bericht",
+  "send_message_label_admin": "Controleer berichten",
+  "admin_chat_title": "Klant",
+  "customer_chat_title": "Klantondersteuning",
+  "text_input_placeholder": "Typ hier en druk op Enter ...",
+  "failed_to_load_messages": "Kan berichten niet laden. Zorg ervoor dat u een stabiele internetverbinding hebt.",
+  "delete": "Verwijderen",
+  "resend_message": "Verzonden een bericht",
+  "download_file": "Download bestand",
+  "please_wait": "Wacht alsjeblieft ...",
+  "chat_title": "Kletsen",
+  "chat_desc": "De chat is end -to -end gecodeerd.",
+  "send_message": "Stuur bericht",
+  "add_file": "Voeg bestand toe",
+  "failed_to_download": "File niet downloaden"
+}

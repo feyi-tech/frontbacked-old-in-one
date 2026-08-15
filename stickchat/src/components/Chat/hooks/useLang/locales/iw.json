@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "נכשל הודעה על הודעה",
+  "hello_chat_user": "היי שם",
+  "hello_chat_user_desc_customer": "אתה יכול לשלוח לנו הודעה כאן. נחזור אליך בקרוב.",
+  "hello_chat_user_desc_admin": "זה המקום בו אתה בודק הודעות לקוחות. לחץ על הכפתור למטה כדי לבדוק ולהשיב להודעות חדשות.",
+  "send_message_label_customer": "שלח הודעה",
+  "send_message_label_admin": "בדוק הודעות",
+  "admin_chat_title": "לָקוּחַ",
+  "customer_chat_title": "תמיכת לקוחות",
+  "text_input_placeholder": "הקלד כאן ולחץ על Enter ...",
+  "failed_to_load_messages": "טוען הודעות נכשל. אנא וודא שיש לך חיבור אינטרנט יציב.",
+  "delete": "לִמְחוֹק",
+  "resend_message": "שלח הודעה מחדש",
+  "download_file": "הורד קובץ",
+  "please_wait": "אנא המתן ...",
+  "chat_title": "לְשׂוֹחֵחַ",
+  "chat_desc": "הצ'אט הוא סוף לקצה מוצפן.",
+  "send_message": "שלח הודעה",
+  "add_file": "הוסף קובץ",
+  "failed_to_download": "הורדת קובץ נכשלה"
+}

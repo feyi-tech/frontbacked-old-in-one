@@ -1,0 +1,20 @@
+{
+  "failed_to_send_msg": "Không gửi được tin nhắn",
+  "hello_chat_user": "Xin chào",
+  "hello_chat_user_desc_customer": "Bạn có thể gửi tin nhắn cho chúng tôi tại đây. Chúng tôi sẽ sớm phản hồi bạn.",
+  "hello_chat_user_desc_admin": "Đây là nơi bạn kiểm tra tin nhắn của khách hàng. Nhấp vào Nút bên dưới để kiểm tra và trả lời tin nhắn mới.",
+  "send_message_label_customer": "Gửi tin nhắn",
+  "send_message_label_admin": "Kiểm tra tin nhắn",
+  "admin_chat_title": "Khách hàng",
+  "customer_chat_title": "Hỗ trợ khách hàng",
+  "text_input_placeholder": "Nhập tại đây và nhấn enter...",
+  "failed_to_load_messages": "Không tải được tin nhắn. Vui lòng đảm bảo rằng bạn có kết nối internet ổn định.",
+  "delete": "Xóa",
+  "resend_message": "Gửi lại tin nhắn",
+  "download_file": "Tải xuống tệp",
+  "please_wait": "Vui lòng đợi...",
+  "chat_title": "Trò chuyện",
+  "chat_desc": "Cuộc trò chuyện được mã hóa từ đầu đến cuối.",
+  "send_message": "Gửi tin nhắn",
+  "add_file": "Thêm tệp"
+}

@@ -1,0 +1,23 @@
+[
+	{
+		"title": "NIP:EZEKIEL ADEYEMI ADELEYE-Transfer from EZEKIEL",
+		"amount": 20000,
+		"amountInWords": "Twenty Thousand  Naira Only",
+		"currencyCode": "NGN",
+		"type": "Default",
+		"date": "2025-06-16T00:00:00",
+		"transactionDate": "2025-06-14T00:00:00",
+		"narration": "NIP:EZEKIEL ADEYEMI ADELEYE-Transfer from EZEKIEL",
+		"status": "Default",
+		"creditType": "Credit",
+		"referenceId": "100004250614000700134737258368",
+		"sender": null,
+		"senderAccountNumber": null,
+		"destinationBank": null,
+		"destinationAccountNumber": null,
+		"recieverName": null,
+		"isViewReceiptEnabled": false,
+		"tranId": "S40299931",
+		"transactionStan": null
+	}
+]

@@ -1,0 +1,20 @@
+{
+  "failed_to_send_msg": "Mesaj gönderilemedi",
+  "hello_chat_user": "Merhaba",
+  "hello_chat_user_desc_customer": "Bize buradan mesaj gönderebilirsiniz. Kısa süre içinde size geri döneceğiz.",
+  "hello_chat_user_desc_admin": "Müşterilerin mesajlarını buradan kontrol edebilirsiniz. Yeni mesajları kontrol etmek ve yanıtlamak için aşağıdaki Düğmeye tıklayın.",
+  "send_message_label_customer": "Mesaj Gönder",
+  "send_message_label_admin": "Mesajları Kontrol Et",
+  "admin_chat_title": "Müşteri",
+  "customer_chat_title": "Müşteri Desteği",
+  "text_input_placeholder": "Buraya yazın ve enter'a basın...",
+  "failed_to_load_messages": "Mesajlar yüklenemedi. Lütfen bir kararlı internet bağlantısı.",
+  "delete": "Sil",
+  "resend_message": "Mesajı tekrar gönder",
+  "download_file": "Dosyayı indir",
+  "please_wait": "Lütfen bekleyin...",
+  "chat_title": "Sohbet",
+  "chat_desc": "Sohbet uçtan uca şifrelenmiştir.",
+  "send_message": "Mesaj Gönder",
+  "add_file": "Dosya Ekle"
+}

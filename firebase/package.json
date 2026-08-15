@@ -1,0 +1,16 @@
+{
+  "name": "firebase",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dfunc": "firebase deploy --only functions",
+    "dfuncf": "firebase deploy --only functions --force"
+  },
+  "author": "feyi-tech",
+  "license": "ISC",
+  "dependencies": {
+    "fflate": "^0.8.2"
+  }
+}

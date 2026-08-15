@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Kunne ikke sende melding",
+  "hello_chat_user": "Hei",
+  "hello_chat_user_desc_customer": "Du kan sende oss en melding her. Vi kommer snart tilbake til deg.",
+  "hello_chat_user_desc_admin": "Dette der du sjekker kundene meldinger. Klikk på knappen nedenfor for å sjekke og svare på nye meldinger.",
+  "send_message_label_customer": "Send melding",
+  "send_message_label_admin": "Sjekk meldinger",
+  "admin_chat_title": "Kunde",
+  "customer_chat_title": "Kundestøtte",
+  "text_input_placeholder": "Skriv her og trykk Enter ...",
+  "failed_to_load_messages": "Kunne ikke laste inn meldinger. Forsikre deg om at du har en stabil internettforbindelse.",
+  "delete": "Slett",
+  "resend_message": "Send melding på nytt",
+  "download_file": "Last ned fil",
+  "please_wait": "Vennligst vent ...",
+  "chat_title": "Chat",
+  "chat_desc": "Chatten er ende til slutt kryptert.",
+  "send_message": "Send melding",
+  "add_file": "Legg til fil",
+  "failed_to_download": "Kunne ikke laste ned filen"
+}

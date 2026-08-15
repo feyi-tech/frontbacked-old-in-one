@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "No se pudo enviar un mensaje",
+  "hello_chat_user": "Hola",
+  "hello_chat_user_desc_customer": "Puede enviarnos un mensaje aquí. Nos pondremos en contacto con usted en breve.",
+  "hello_chat_user_desc_admin": "Aquí donde revisa los mensajes de los clientes. Haga clic en el botón de abajo para verificar y responder a nuevos mensajes.",
+  "send_message_label_customer": "Enviar un mensaje",
+  "send_message_label_admin": "Verificar mensajes",
+  "admin_chat_title": "Cliente",
+  "customer_chat_title": "Soporte al cliente",
+  "text_input_placeholder": "Escriba aquí y presione Entrar ...",
+  "failed_to_load_messages": "No se pudo cargar mensajes. Asegúrese de tener una conexión a Internet estable.",
+  "delete": "Borrar",
+  "resend_message": "Re enviar mensaje",
+  "download_file": "Descargar archivo",
+  "please_wait": "Espere por favor...",
+  "chat_title": "Charlar",
+  "chat_desc": "El chat está encriptado de extremo a extremo.",
+  "send_message": "Enviar un mensaje",
+  "add_file": "Agregar archivo",
+  "failed_to_download": "No se pudo descargar archivo"
+}

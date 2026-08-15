@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Nie udało się wysłać wiadomości",
+  "hello_chat_user": "Cześć",
+  "hello_chat_user_desc_customer": "Możesz przesłać nam wiadomość tutaj. Wkrótce skontaktujemy się z tobą.",
+  "hello_chat_user_desc_admin": "To, w którym sprawdzasz wiadomości klientów. Kliknij przycisk poniżej, aby sprawdzić i odpowiedzieć na nowe wiadomości.",
+  "send_message_label_customer": "Wyślij wiadomość",
+  "send_message_label_admin": "Sprawdź wiadomości",
+  "admin_chat_title": "Klient",
+  "customer_chat_title": "Obsługa klienta",
+  "text_input_placeholder": "Wpisz tutaj i naciśnij Enter ...",
+  "failed_to_load_messages": "Nie udało się załadować wiadomości. Upewnij się, że masz stabilne połączenie internetowe.",
+  "delete": "Usuwać",
+  "resend_message": "Ponownie wyślij wiadomość",
+  "download_file": "Plik do pobrania",
+  "please_wait": "Proszę poczekaj ...",
+  "chat_title": "Pogawędzić",
+  "chat_desc": "Czat jest od końca szyfrowany.",
+  "send_message": "Wyślij wiadomość",
+  "add_file": "Dodaj plik",
+  "failed_to_download": "Nie udało się pobrać pliku"
+}

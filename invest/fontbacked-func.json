@@ -1,0 +1,11 @@
+{
+    "imports": [
+        "https://somesite.com/text-code.gent",
+        "https://somesite.com/text-code.js"
+    ],
+
+    
+    "codes": {
+        "code1": ""
+    }
+}

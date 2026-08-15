@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "メッセージを送信できませんでした",
+  "hello_chat_user": "やあ",
+  "hello_chat_user_desc_customer": "ここにメッセージを送信できます。まもなくご連絡いたします。",
+  "hello_chat_user_desc_admin": "これは、顧客メッセージを確認する場所です。下のボタンをクリックして、新しいメッセージを確認して返信します。",
+  "send_message_label_customer": "メッセージを送信します",
+  "send_message_label_admin": "メッセージを確認してください",
+  "admin_chat_title": "お客様",
+  "customer_chat_title": "カスタマーサポート",
+  "text_input_placeholder": "ここに入力してEnterを押します...",
+  "failed_to_load_messages": "メッセージをロードできませんでした。安定したインターネット接続があることを確認してください。",
+  "delete": "消去",
+  "resend_message": "メッセージを送信します",
+  "download_file": "ファイルをダウンロードします",
+  "please_wait": "お待ちください...",
+  "chat_title": "チャット",
+  "chat_desc": "チャットはエンドツーエンド暗号化されています。",
+  "send_message": "メッセージを送信します",
+  "add_file": "ファイルを追加します",
+  "failed_to_download": "ファイルのダウンロードに失敗しました"
+}

@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Meldung nicht senden",
+  "hello_chat_user": "Hallo",
+  "hello_chat_user_desc_customer": "Sie können uns hier eine Nachricht senden. Wir werden uns in Kürze bei Ihnen melden.",
+  "hello_chat_user_desc_admin": "Hier überprüfen Sie Kundennachrichten. Klicken Sie auf die Schaltfläche unten, um neue Nachrichten zu überprüfen und zu antworten.",
+  "send_message_label_customer": "Nachricht senden",
+  "send_message_label_admin": "Meldungen überprüfen",
+  "admin_chat_title": "Kunde",
+  "customer_chat_title": "Kundenbetreuung",
+  "text_input_placeholder": "Geben Sie hier ein und drücken Sie die Eingabetaste ...",
+  "failed_to_load_messages": "Meldungen nicht laden. Bitte stellen Sie sicher, dass Sie eine stabile Internetverbindung haben.",
+  "delete": "Löschen",
+  "resend_message": "Meldung senden",
+  "download_file": "Datei herunterladen",
+  "please_wait": "Bitte warten...",
+  "chat_title": "Chat",
+  "chat_desc": "Der Chat ist von Ende zu Ende verschlüsselt.",
+  "send_message": "Nachricht senden",
+  "add_file": "Datei hinzufügen",
+  "failed_to_download": "Datei nicht herunterladen"
+}

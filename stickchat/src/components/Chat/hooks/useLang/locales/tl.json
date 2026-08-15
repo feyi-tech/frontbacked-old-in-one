@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Nabigong magpadala ng mensahe",
+  "hello_chat_user": "Kumusta",
+  "hello_chat_user_desc_customer": "Maaari kang magpadala sa amin ng isang mensahe dito. Babalik kami sa iyo sa ilang sandali.",
+  "hello_chat_user_desc_admin": "Ito kung saan sinuri mo ang mga mensahe ng mga customer. I -click ang pindutan sa ibaba upang suriin at tumugon sa mga bagong mensahe.",
+  "send_message_label_customer": "Magpadala ng mensahe",
+  "send_message_label_admin": "Suriin ang mga mensahe",
+  "admin_chat_title": "Customer",
+  "customer_chat_title": "Suporta sa Customer",
+  "text_input_placeholder": "I -type dito at pindutin ang Enter ...",
+  "failed_to_load_messages": "Nabigong mag -load ng mga mensahe. Mangyaring tiyaking mayroon kang isang matatag na koneksyon sa internet.",
+  "delete": "Tanggalin",
+  "resend_message": "Magpadala ng mensahe",
+  "download_file": "Mag -download ng file",
+  "please_wait": "Mangyaring maghintay ...",
+  "chat_title": "Makipag -chat",
+  "chat_desc": "Ang chat ay magtatapos upang tapusin na naka -encrypt.",
+  "send_message": "Magpadala ng mensahe",
+  "add_file": "Magdagdag ng file",
+  "failed_to_download": "Nabigong mag -download ng file"
+}

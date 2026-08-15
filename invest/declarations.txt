@@ -1,0 +1,10 @@
+
+@index.html
+
+data-frontbacked-visibility="if-no-auth"
+data-frontbacked-visibility="if-auth"
+data-frontbacked-visibility="if-site-info[socials]"
+data-frontbacked-list="site-info[socials]"
+data-frontbacked-href="site-info[socials][i].link"
+data-frontbacked-class="site-info[socials][i].class"
+data-frontbacked-attrs="data-icon=|site-info[socials][i].id| data-icon2=|social app rate me|"

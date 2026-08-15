@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "বার্তা পাঠাতে ব্যর্থ",
+  "hello_chat_user": "হাই আছে",
+  "hello_chat_user_desc_customer": "আপনি আমাদের এখানে একটি বার্তা পাঠাতে পারেন। আমরা শীঘ্রই আপনার কাছে ফিরে আসব।",
+  "hello_chat_user_desc_admin": "এটি যেখানে আপনি গ্রাহকদের বার্তাগুলি পরীক্ষা করেন। নতুন বার্তাগুলি পরীক্ষা করতে এবং উত্তর দিতে নীচের বোতামটি ক্লিক করুন।",
+  "send_message_label_customer": "বার্তা প্রেরণ",
+  "send_message_label_admin": "বার্তা পরীক্ষা করুন",
+  "admin_chat_title": "গ্রাহক",
+  "customer_chat_title": "গ্রাহক সমর্থন",
+  "text_input_placeholder": "এখানে টাইপ করুন এবং এন্টার টিপুন ...",
+  "failed_to_load_messages": "বার্তা লোড করতে ব্যর্থ। আপনার একটি স্থিতিশীল ইন্টারনেট সংযোগ আছে তা নিশ্চিত করুন।",
+  "delete": "মুছুন",
+  "resend_message": "বার্তা প্রেরণ করুন",
+  "download_file": "ফাইল ডাউনলোড করুন",
+  "please_wait": "দয়া করে অপেক্ষা করুন ...",
+  "chat_title": "চ্যাট",
+  "chat_desc": "চ্যাটটি এনক্রিপ্ট করা শেষের শেষ।",
+  "send_message": "বার্তা প্রেরণ",
+  "add_file": "ফাইল যুক্ত করুন",
+  "failed_to_download": "ফাইল ডাউনলোড করতে ব্যর্থ"
+}

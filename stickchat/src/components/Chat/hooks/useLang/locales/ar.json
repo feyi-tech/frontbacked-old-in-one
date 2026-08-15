@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "فشل في إرسال رسالة",
+  "hello_chat_user": "أهلاً",
+  "hello_chat_user_desc_customer": "يمكنك أن ترسل لنا رسالة هنا. سنعود إليك قريبًا.",
+  "hello_chat_user_desc_admin": "هذا حيث يمكنك التحقق من رسائل العملاء. انقر فوق الزر أدناه للتحقق من الرسائل الجديدة والرد عليها.",
+  "send_message_label_customer": "أرسل رسالة",
+  "send_message_label_admin": "تحقق من الرسائل",
+  "admin_chat_title": "عميل",
+  "customer_chat_title": "دعم العملاء",
+  "text_input_placeholder": "اكتب هنا واضغط على إدخال ...",
+  "failed_to_load_messages": "فشل في تحميل الرسائل. يرجى التأكد من أن لديك اتصال إنترنت مستقر.",
+  "delete": "يمسح",
+  "resend_message": "إعادة إرسال رسالة",
+  "download_file": "تنزيل الملف",
+  "please_wait": "انتظر من فضلك...",
+  "chat_title": "محادثة",
+  "chat_desc": "الدردشة منتهي إلى النهاية مشفرة.",
+  "send_message": "أرسل رسالة",
+  "add_file": "أضف ملف",
+  "failed_to_download": "فشل تنزيل الملف"
+}

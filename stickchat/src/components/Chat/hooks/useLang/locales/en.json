@@ -1,0 +1,21 @@
+{
+    "failed_to_send_msg": "Failed to send message",
+    "hello_chat_user": "Hi there",
+    "hello_chat_user_desc_customer": "You can send us a message here. We will get back to you shortly.",
+    "hello_chat_user_desc_admin": "This where you check customers messages. Click the Button below to check and reply to new messages.",
+    "send_message_label_customer": "Send Message",
+    "send_message_label_admin": "Check Messages",
+    "admin_chat_title": "Customer",
+    "customer_chat_title": "Customer Support",
+    "text_input_placeholder": "Type here and press enter...",
+    "failed_to_load_messages": "Failed to load messages. Please make sure you have a stable internet connection.",
+    "delete": "Delete",
+    "resend_message": "Re send message",
+    "download_file": "Download file",
+    "please_wait": "Please wait...",
+    "chat_title": "Chat",
+    "chat_desc": "The chat is end to end encrypted.",
+    "send_message": "Send Message",
+    "add_file": "Add File",
+    "failed_to_download": "Failed to download file"
+}

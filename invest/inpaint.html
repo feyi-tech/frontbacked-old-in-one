@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Inpainting with Mask Brush</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 2rem;
+    }
+    #canvasWrapper {
+      position: relative;
+      display: inline-block;
+    }
+    #imageCanvas, #maskCanvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    #imageCanvas {
+      z-index: 0;
+    }
+    #maskCanvas {
+      z-index: 1;
+      cursor: crosshair;
+    }
+    img {
+      max-width: 100%;
+      margin-top: 2rem;
+    }
+    .panel {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <h2>Inpainting Test</h2>
+  <form id="inpaintForm">
+    <label>Prompt: <input type="text" name="prompt" required></label><br><br>
+    <label>Upload Image: <input type="file" id="imageInput" accept="image/*" required></label><br><br>
+    <label>Mask Image: <input type="file" id="maskInput" accept="image/*" required></label><br><br>
+    <button id="submit" type="submit">Generate</button>
+    <button id="select-submit" type="submit">Select Generate</button>
+  </form>
+
+  <div class="panel">
+    <div id="canvasWrapper">
+        <canvas id="imageCanvas"></canvas>
+        <canvas id="maskCanvas"></canvas>
+    </div>
+  
+    <img id="maskImage" />
+  </div>
+
+  <script>
+    const maskInput = document.getElementById("maskInput");
+    const btn1 = document.getElementById("submit");
+    const btn2 = document.getElementById("select-submit");
+
+    const imageInput = document.getElementById("imageInput");
+    const form = document.getElementById("inpaintForm");
+    const imageCanvas = document.getElementById("imageCanvas");
+    const maskCanvas = document.getElementById("maskCanvas");
+    const imageCtx = imageCanvas.getContext("2d");
+    const maskCtx = maskCanvas.getContext("2d");
+
+    let drawing = false;
+    let imageBitmap = null;
+
+    // Draw white brush on transparent mask layer
+    maskCanvas.addEventListener("mousedown", () => drawing = true);
+    maskCanvas.addEventListener("mouseup", () => drawing = false);
+    maskCanvas.addEventListener("mouseleave", () => drawing = false);
+    maskCanvas.addEventListener("mousemove", (e) => {
+      if (!drawing) return;
+      const rect = maskCanvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      maskCtx.fillStyle = "white";
+      maskCtx.beginPath();
+      maskCtx.arc(x, y, 10, 0, Math.PI * 2);
+      maskCtx.fill();
+    });
+
+    const updateCanvas = (imageBitmap) => {
+        imageCanvas.width = maskCanvas.width = imageBitmap.width;
+        imageCanvas.height = maskCanvas.height = imageBitmap.height;
+
+        imageCtx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
+        imageCtx.drawImage(imageBitmap, 0, 0);
+        maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);
+    }
+
+    imageInput.addEventListener("change", async () => {
+      const file = imageInput.files[0];
+      if (!file) return;
+
+      imageBitmap = await createImageBitmap(file);
+      updateCanvas(imageBitmap)
+    });
+
+    async function convertToGrayscale(imageBlobOrFile) {
+        const img = await createImageBitmap(imageBlobOrFile);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+
+        if (!ctx) throw new Error("Canvas context not available");
+
+        ctx.drawImage(img, 0, 0);
+
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = imageData.data;
+
+        for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+            const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+            data[i] = data[i + 1] = data[i + 2] = gray;
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+
+        // Return a Promise of the grayscale Blob
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(function(blob) {
+            if (blob) resolve(blob);
+            else reject(new Error("Failed to convert canvas to blob"));
+            }, "image/png");
+        });
+    }
+
+
+    const run = async (prompt, file, maskBlob) => {
+
+        maskBlob = await convertToGrayscale(maskBlob);
+        const mask = document.getElementById("maskImage")
+        mask.setAttribute("src", URL.createObjectURL(maskBlob))
+
+        const formData = new FormData();
+        formData.append("prompt", prompt);
+        formData.append("image", file);
+        formData.append("mask", maskBlob, "mask.png");
+
+        try {
+            const res = await fetch("https://cloudflare-worker-inpainting.cyberockvalley.workers.dev/", {
+            method: "POST",
+            body: formData,
+            });
+
+            if (!res.ok) throw new Error(`Error ${res.status}`);
+
+            const blob = await res.blob();
+            const newImage = URL.createObjectURL(blob);
+
+            const updatedBitmap = await createImageBitmap(blob);
+            updateCanvas(updatedBitmap);
+            /*
+            imageCtx.clearRect(0, 0, imageCanvas.width, imageCanvas.height);
+            imageCtx.drawImage(updatedBitmap, 0, 0);
+
+            // Clear the mask layer after update
+            maskCtx.clearRect(0, 0, maskCanvas.width, maskCanvas.height);*/
+        } catch (err) {
+            console.error("run.error", err?.message)
+        }
+    }
+
+    maskInput.addEventListener("change", async () => {
+        const maskFile = maskInput.files[0];
+        if (!maskFile) return;
+
+        const mask = document.getElementById("maskImage")
+        mask.setAttribute("src", URL.createObjectURL(maskFile))
+    });
+
+    btn2.addEventListener("click", async () => {
+        const prompt = form.prompt.value;
+        const file = imageInput.files[0];
+        const maskFile = maskInput.files[0];
+        if (!prompt || !file || !maskFile) return;
+
+        run(prompt, file, maskFile)
+    });
+
+    form.addEventListener("submit", (e) => {
+        e.preventDefault();
+    })
+    btn1.addEventListener("click", async (e) => {
+      //e.preventDefault();
+
+      const file = imageInput.files[0];
+      const prompt = form.prompt.value;
+      if (!file || !imageBitmap) return alert("Upload an image first.");
+
+      // ✅ Create a proper black mask with only drawn white marks
+      const finalMask = document.createElement("canvas");
+      finalMask.width = maskCanvas.width;
+      finalMask.height = maskCanvas.height;
+      const finalMaskCtx = finalMask.getContext("2d");
+
+      
+      // Fill background black
+      finalMaskCtx.fillStyle = "black";
+      finalMaskCtx.fillRect(0, 0, finalMask.width, finalMask.height);
+
+      // Overlay the user's white marks
+      finalMaskCtx.drawImage(maskCanvas, 0, 0);
+
+      /*
+      // ✅ Fill background white
+      finalMaskCtx.fillStyle = "white";
+      finalMaskCtx.fillRect(0, 0, finalMask.width, finalMask.height);
+
+      // ✅ Draw black brush strokes (from what the user marked)
+      finalMaskCtx.drawImage(maskCanvas, 0, 0);*/
+
+      const maskBlob = await new Promise(resolve =>
+        finalMask.toBlob(resolve, "image/png")
+      );
+
+      const mask = document.getElementById("maskImage")
+      mask.setAttribute("src", URL.createObjectURL(maskBlob))
+
+      run(prompt, file, maskBlob)
+    });
+  </script>
+</body>
+</html>

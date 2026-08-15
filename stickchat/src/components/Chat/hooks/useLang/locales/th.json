@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "ไม่สามารถส่งข้อความ",
+  "hello_chat_user": "สวัสดี",
+  "hello_chat_user_desc_customer": "คุณสามารถส่งข้อความถึงเราได้ที่นี่ เราจะกลับมาหาคุณในไม่ช้า",
+  "hello_chat_user_desc_admin": "ที่ที่คุณตรวจสอบข้อความลูกค้า คลิกปุ่มด้านล่างเพื่อตรวจสอบและตอบกลับข้อความใหม่",
+  "send_message_label_customer": "ส่งข้อความ",
+  "send_message_label_admin": "ตรวจสอบข้อความ",
+  "admin_chat_title": "ลูกค้า",
+  "customer_chat_title": "ฝ่ายสนับสนุนลูกค้า",
+  "text_input_placeholder": "พิมพ์ที่นี่แล้วกด Enter ...",
+  "failed_to_load_messages": "ไม่สามารถโหลดข้อความได้ โปรดตรวจสอบให้แน่ใจว่าคุณมีการเชื่อมต่ออินเทอร์เน็ตที่มั่นคง",
+  "delete": "ลบ",
+  "resend_message": "ส่งข้อความ",
+  "download_file": "ดาวน์โหลดไฟล์",
+  "please_wait": "โปรดรอ...",
+  "chat_title": "แชท",
+  "chat_desc": "การแชทสิ้นสุดลงจนจบ",
+  "send_message": "ส่งข้อความ",
+  "add_file": "เพิ่มไฟล์",
+  "failed_to_download": "ไม่สามารถดาวน์โหลดไฟล์ได้"
+}

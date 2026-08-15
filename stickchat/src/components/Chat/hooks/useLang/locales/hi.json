@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "संदेश भेजने में विफल",
+  "hello_chat_user": "नमस्ते",
+  "hello_chat_user_desc_customer": "आप हमें यहां एक संदेश भेज सकते हैं। हम आप तक वापस आ रहे हैं जल्द ही।",
+  "hello_chat_user_desc_admin": "यह जहां आप ग्राहकों के संदेशों की जांच करते हैं। नए संदेशों की जांच और उत्तर देने के लिए नीचे दिए गए बटन पर क्लिक करें।",
+  "send_message_label_customer": "मेसेज भेजें",
+  "send_message_label_admin": "संदेशों की जाँच करें",
+  "admin_chat_title": "ग्राहक",
+  "customer_chat_title": "ग्राहक सहेयता",
+  "text_input_placeholder": "यहां टाइप करें और Enter दबाएं ...",
+  "failed_to_load_messages": "संदेश लोड करने में विफल रहा। कृपया सुनिश्चित करें कि आपके पास एक स्थिर इंटरनेट कनेक्शन है।",
+  "delete": "मिटाना",
+  "resend_message": "संदेश भेजें",
+  "download_file": "डाउनलोड फ़ाइल",
+  "please_wait": "कृपया प्रतीक्षा करें...",
+  "chat_title": "बात करना",
+  "chat_desc": "चैट एन्क्रिप्टेड को समाप्त करने के लिए अंत है।",
+  "send_message": "मेसेज भेजें",
+  "add_file": "फ़ाइल जोड़ें",
+  "failed_to_download": "फ़ाइल डाउनलोड करने में विफल"
+}

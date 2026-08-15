@@ -1,0 +1,21 @@
+{
+  "failed_to_send_msg": "Det gick inte att skicka meddelande",
+  "hello_chat_user": "Hej där",
+  "hello_chat_user_desc_customer": "Du kan skicka ett meddelande till oss. Vi kommer tillbaka till dig inom kort.",
+  "hello_chat_user_desc_admin": "Detta där du kontrollerar kundernas meddelanden. Klicka på knappen nedan för att kontrollera och svara på nya meddelanden.",
+  "send_message_label_customer": "Skicka meddelande",
+  "send_message_label_admin": "Kontrollera meddelanden",
+  "admin_chat_title": "Kund",
+  "customer_chat_title": "Kundsupport",
+  "text_input_placeholder": "Skriv här och tryck på Enter ...",
+  "failed_to_load_messages": "Det gick inte att ladda meddelanden. Se till att du har en stabil internetanslutning.",
+  "delete": "Radera",
+  "resend_message": "Skicka meddelande om",
+  "download_file": "Nedladdningsfil",
+  "please_wait": "Vänligen vänta ...",
+  "chat_title": "Chatta",
+  "chat_desc": "Chatten är slut till slutkrypterad.",
+  "send_message": "Skicka meddelande",
+  "add_file": "Lägg till fil",
+  "failed_to_download": "Det gick inte att ladda ner filen"
+}
