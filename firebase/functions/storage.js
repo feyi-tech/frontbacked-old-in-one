@@ -30,6 +30,20 @@ function convertBase64UrlToBuffer(base64Url) {
   return Buffer.from(standardBase64, 'base64');
 }
 
+function getCacheControl(fileName, mimeType) {
+  const normalizedFileName = (fileName || '').toLowerCase();
+
+  if (mimeType === 'application/json' || normalizedFileName.endsWith('.json')) {
+    return 'no-store, max-age=0, must-revalidate';
+  }
+
+  if (normalizedFileName.startsWith('templates/')) {
+    return 'public, max-age=300, must-revalidate';
+  }
+
+  return 'public, max-age=31536000, immutable';
+}
+
 /**
  * Saves a file to an R2 bucket by decoding a base64url string.
  *
@@ -50,6 +64,7 @@ async function saveBase64ToR2(base64Url, fileName, bucketName, accessKeyId, secr
     Key: fileName,
     Body: fileBuffer,
     ContentType: mimeType,
+    CacheControl: getCacheControl(fileName, mimeType),
   };
 
   try {

@@ -11,6 +11,7 @@ import axios from "axios"
 import { resizeImage } from "@/root/src/utils/imageHelperTs"
 import jsPDF from "jspdf"
 import { FIREBASE_FUNCTION_API_BASE_URL, R2_DOMAIN } from "@/root/src/app-config"
+import { downloadDataUrl, downloadBlob } from "@/root/src/utils/downloadFile"
 
 
 interface ErrorView {
@@ -33,18 +34,23 @@ const parseError = (error: any) => {
 }
 
 const jpgToPDF = async (image: string, filename: string, resolve: (result: string) => void, reject: (result: Error) => void) => {
-    // Create a new jsPDF instance
-    const size = await getImageDimension(image)
-    const pdfDoc = new jsPDF({
-      unit: 'px',
-      format: [size.width, size.height], // Set PDF dimensions to match the image
-    });
-  
-    // Add the image to the PDF
-    pdfDoc.addImage(image, 'JPEG', 0, 0, size.width, size.height);
-  
-    pdfDoc.save(filename);
-    resolve(image)
+    try {
+        const size = await getImageDimension(image)
+        const pdfDoc = new jsPDF({
+          orientation: size.width >= size.height ? "landscape" : "portrait",
+          unit: 'pt',
+          format: [size.width, size.height],
+          compress: true,
+        });
+
+        pdfDoc.addImage(image, 'JPEG', 0, 0, size.width, size.height, undefined, "FAST");
+        const pdfDataUrl = pdfDoc.output("datauristring");
+        const pdfBlob = new Blob([pdfDoc.output("arraybuffer")], { type: "application/pdf" });
+        await downloadBlob(pdfBlob, filename);
+        resolve(pdfDataUrl)
+    } catch (error: any) {
+        reject(error)
+    }
 }
 
 function convertBase64JpegToPng(base64Jpeg: string): Promise<string> {
@@ -108,6 +114,7 @@ const downloadSvgResultFromServer = (
             axios.post(`${host}/download_svg_result`, {
                 id: data.id,
                 selectedSide,
+                width,
                 user_uploads: files
             }, {
                 headers: {
@@ -135,10 +142,7 @@ const downloadSvgResultFromServer = (
                         base64DataUrl = await convertBase64JpegToPng(base64DataUrl)
                     }
 
-                    const downloadLink = document.createElement('a');
-                    downloadLink.href = base64DataUrl;
-                    downloadLink.download = fileFullname;
-                    downloadLink.click();
+                    await downloadDataUrl(base64DataUrl, fileFullname);
                     resolve(base64DataUrl);
                 }
                 //console.log("Result:", base64DataUrl)

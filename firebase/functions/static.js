@@ -151,13 +151,19 @@ const rmUpdates = url => {
     }
 }
 
+const freshR2Url = url => {
+    const urlObj = new URL(setR2Host(url, ENV_R2_CUSTOM_DOMAIN.value()));
+    urlObj.searchParams.set("_fb_cache_bust", Date.now().toString());
+    return urlObj.toString();
+}
+
 async function fetchTemplates(toolsCacheMap, url) {
     try {
         const tool = toolsCacheMap[rmUpdates(url)]
         let templates
         if(urlDataChange(tool?.templates_url, url) || !tool?.templates || (tool?.templates || []).length == 0) {
             try {
-                const response = await axios.get(setR2Host(url, ENV_R2_CUSTOM_DOMAIN.value()));
+                const response = await axios.get(freshR2Url(url));
                 templates = Object.values(response.data);
                 if(!Array.isArray(templates) || typeof templates[0] !== "object") {
                     throw new Error("Invalid templates response")
@@ -166,7 +172,7 @@ async function fetchTemplates(toolsCacheMap, url) {
 
             } catch(e) {
                 console.error("fetchTemplates:axios.get(templates_url).error", e)
-                throw new Error(e)
+                throw e
             }
 
         } else {
@@ -180,7 +186,7 @@ async function fetchTemplates(toolsCacheMap, url) {
                 const tc = templateChange(templatesMap[template.id], template, ["data_url", "thumbnail", "logo", "name"])
                 if(urlDataChange(templatesMap[template.id]?.data_url, template.data_url) || tc || !templatesMap[template.id]?.thumbnail || templatesMap[template.id]?.thumbnail == "") {
                     try {
-                        const templateData = (await axios.get(setR2Host(template.data_url, ENV_R2_CUSTOM_DOMAIN.value()))).data;
+                        const templateData = (await axios.get(freshR2Url(template.data_url))).data;
                         if(typeof templateData !== "object") {
                             throw new Error("Invalid template data response")
                         }
@@ -209,7 +215,7 @@ async function fetchTemplates(toolsCacheMap, url) {
         return templates;
     } catch (error) {
         console.error(`Error fetching templates from ${url}:`, error.message);
-        throw new Error(e)
+        throw error
     }
 }
 
@@ -256,7 +262,7 @@ async function updateToolsStaticFile(admin) {
 
         // Fetch the tools file
         
-        const toolsUrl = setR2Host("/templates/tools.json", ENV_R2_CUSTOM_DOMAIN.value())
+        const toolsUrl = freshR2Url("/templates/tools.json")
 
         let toolsCache;
         try {
@@ -284,7 +290,7 @@ async function updateToolsStaticFile(admin) {
 
                 } catch(e) {
                     //revert to the old url
-                    const oldUrl = toolsCacheMap[rmUpdates(data.templates_url)].templates_url
+                    const oldUrl = toolsCacheMap[rmUpdates(data.templates_url)]?.templates_url
                     if(oldUrl) {
                         data.templates_url = oldUrl
                     } 

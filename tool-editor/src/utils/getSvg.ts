@@ -1,5 +1,6 @@
 import jsPDF from "jspdf"
 import { getImageDimension } from "./imageHelper"
+import { downloadDataUrl, downloadBlob } from "./downloadFile"
 
 interface SVG {
     trackingId: string, invoiceNumber: string,
@@ -62,19 +63,38 @@ const getSvg = ({
   </svg>`
 }
 
-const pngToPdf = async (image: string, filename: string, resolve: (result: string) => void, reject: (result: Error) => void) => {
-  // Create a new jsPDF instance
-  const size = await getImageDimension(image)
-  const pdfDoc = new jsPDF({
-    unit: 'px',
-    format: [size.width, size.height], // Set PDF dimensions to match the image
-  });
+const getPdfImageFormat = (image: string): "PNG" | "JPEG" => {
+  return image.startsWith("data:image/jpeg") || image.startsWith("data:image/jpg") ? "JPEG" : "PNG";
+}
 
-  // Add the image to the PDF
-  pdfDoc.addImage(image, 'PNG', 0, 0, size.width, size.height);
+const pngToPdf = async (
+  image: string,
+  filename: string,
+  resolve: (result: string) => void,
+  reject: (result: Error) => void,
+  skipBrowserDownload?: boolean | null
+) => {
+  try {
+    const size = await getImageDimension(image)
+    const pdfDoc = new jsPDF({
+      orientation: size.width >= size.height ? "landscape" : "portrait",
+      unit: 'pt',
+      format: [size.width, size.height],
+      compress: true,
+    });
 
-  pdfDoc.save(filename);
-  resolve(image)
+    pdfDoc.addImage(image, getPdfImageFormat(image), 0, 0, size.width, size.height, undefined, "FAST");
+
+    const pdfDataUrl = pdfDoc.output("datauristring");
+    if (!skipBrowserDownload) {
+      const pdfBlob = new Blob([pdfDoc.output("arraybuffer")], { type: "application/pdf" });
+      await downloadBlob(pdfBlob, filename);
+    }
+
+    resolve(pdfDataUrl)
+  } catch (error: any) {
+    reject(error)
+  }
 }
 
 export function entitiesToCharacters(text: string) {
@@ -163,18 +183,21 @@ export const downloadSvgAsImage = (
   svgString: string,
   format: 'png' | 'jpeg' | 'pdf' | string = 'png',
   fileName: string = 'downloadedImage',
-  downloadSide?: 'front' | 'back' | 'front_hr' | 'back_hr'
+  downloadSide?: 'front' | 'back' | 'front_hr' | 'back_hr',
+  skipBrowserDownload?: boolean | null
 ): Promise<string> => {
   return new Promise((resolve, reject) => {
     const svgBlob = new Blob([svgString], { type: 'image/svg+xml' });
     const svgUrl = URL.createObjectURL(svgBlob);
 
     const img = new Image();
+    img.crossOrigin = "anonymous";
 
     // Helper to load images with a timeout
     const loadImageWithTimeout = (src: string, timeout = 5000): Promise<HTMLImageElement> => {
       return new Promise((resolve, reject) => {
         const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = "anonymous";
         const timer = setTimeout(() => {
           reject(new Error(`Image load timeout: ${src}`));
         }, timeout);
@@ -214,18 +237,17 @@ export const downloadSvgAsImage = (
       canvas.width = canvasWidth;
       canvas.height = canvasHeight;
 
-      const downloadImage = (dataUrl: string, sideLabel?: string) => {
+      const downloadImage = async (dataUrl: string, sideLabel?: string) => {
         const fileFullname = sideLabel
           ? `${sideLabel.toUpperCase()}_${fileName}.${format}`
           : `${fileName}.${format}`;
 
         if (format === 'pdf') {
-          pngToPdf(dataUrl, fileFullname, resolve, reject);
+          await pngToPdf(dataUrl, fileFullname, resolve, reject, skipBrowserDownload);
         } else {
-          const downloadLink = document.createElement('a');
-          downloadLink.href = dataUrl;
-          downloadLink.download = fileFullname;
-          downloadLink.click();
+          if(!skipBrowserDownload) {
+            await downloadDataUrl(dataUrl, fileFullname);
+          }
           resolve(dataUrl);
         }
       };
@@ -308,7 +330,7 @@ export const downloadSvgAsImage = (
 
           // Convert canvas to Data URL and download
           const dataUrl = canvas.toDataURL(`image/${format === 'pdf' ? 'png' : format}`);
-          downloadImage(dataUrl, downloadSide);
+          await downloadImage(dataUrl, downloadSide);
         } else {
           reject(new Error('Unsupported Browser. Please try to download from another browser.'));
         }

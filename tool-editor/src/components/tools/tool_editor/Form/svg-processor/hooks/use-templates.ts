@@ -13,6 +13,16 @@ import { useFrontbacked, useTools, rmUpdates } from 'use-frontbacked';
 import useUrlQuery from '@/root/src/hooks/useUrlQuery';
 import { R2_DOMAIN, USE_FRONTBACKED_CONFIG } from '@/root/src/app-config';
 
+const addCacheBust = (url: string): string => {
+    try {
+        const parsedUrl = new URL(url);
+        parsedUrl.searchParams.set("_fb_cache_bust", Date.now().toString());
+        return parsedUrl.toString();
+    } catch (err) {
+        return url;
+    }
+}
+
 
 const useTemplates = (templates_url?: string | null, disableDefaultPreload?: boolean): TemplatesResults => {
     const { user } = useFrontbacked()
@@ -152,7 +162,7 @@ const useTemplates = (templates_url?: string | null, disableDefaultPreload?: boo
 
     const MAX_RETRIES = 3;
     const fetchTemplate = (selectedTemplate: Template, retries?: number) => {
-        axios.get(setR2Host(selectedTemplate.data_url, R2_DOMAIN))
+        axios.get(addCacheBust(setR2Host(selectedTemplate.data_url, R2_DOMAIN)))
         .then((selectedTemplateData: any) => {
             setWorkingTemplate({...selectedTemplate})
             setWorkingTemplateData({...selectedTemplateData.data})

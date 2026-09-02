@@ -240,6 +240,7 @@ export const loadImageWithTimeoutFallback = (src: string, timeout = 5000): Promi
 
       } else {
         const img = new Image();
+        if (!src.startsWith('data:')) img.crossOrigin = "anonymous";
         const timer = setTimeout(() => {
           reject(new Error(`Image load timeout: ${src}`));
         }, timeout);
@@ -263,6 +264,7 @@ export const loadImageWithTimeoutFallback = (src: string, timeout = 5000): Promi
 export const loadImageWithTimeout = (src: string, timeout = 5000): Promise<any> => {
     return new Promise((resolve, reject) => {
         const img = new Image();
+        if (!isNode && !src.startsWith('data:')) img.crossOrigin = "anonymous";
         const timer = setTimeout(() => {
           reject(new Error(`Image load timeout: ${src}`));
         }, timeout);

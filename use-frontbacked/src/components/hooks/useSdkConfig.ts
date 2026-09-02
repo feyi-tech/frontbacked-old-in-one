@@ -13,17 +13,44 @@ declare global {
 
 const MAX_RETRIES = 5;
 const CACHE_KEY = "sdk_config-metadata";
+const CACHE_BUST_KEY = "_fb_cache_bust";
 
 // let sdkConfigCache: SdkConfig | null = null;
 // let fetchPromise: Promise<SdkConfig | null> | null = null;
 
-const defaultFactoryData = '{"etag":"W/\\"cfb2c25c60051f77c56bc81c008b2d80\\"","lastModified":"Thu, 15 May 2025 01:41:21 GMT","cachedData":{"aff_pct":10,"app_version_code":19,"contact_link":"https://t.me/frontbacked","group_link":"https://t.me/frontbacked","group_links":["https://t.me/frontbacked"],"min_deposit":7,"min_vendor_deposit":7,"parent_site_home":"https://hackbaker.com","ttl_days":2,"vendors":[{"name":"JinmiEx","number":"+2348130729216","freq":1}]}}'
+
+const addCacheBust = (url: string): string => {
+    try {
+        const parsedUrl = new URL(url);
+        parsedUrl.searchParams.set(CACHE_BUST_KEY, Date.now().toString());
+        return parsedUrl.toString();
+    } catch (err) {
+        return url;
+    }
+};
+
+const readCachedMetadata = () => {
+    if (!isBrowser()) return null;
+
+    try {
+        const cachedMetadata = localStorage.getItem(CACHE_KEY);
+        return cachedMetadata ? JSON.parse(cachedMetadata) : null;
+    } catch (err) {
+        localStorage.removeItem(CACHE_KEY);
+        return null;
+    }
+};
 
 const useSdkConfig = (appConfig: Config): SdkConfig | null | undefined => {
     const [sdkConfig, setSdkConfig] = useState<SdkConfig | null | undefined>(isBrowser()? window.sdkConfigCache : null);
 
-    function parseVendors(vendorsAsTexts: string[]): Vendor[] {
-        return vendorsAsTexts.map((text) => {
+    function parseVendors(vendorsAsTexts: Array<string | Vendor> = []): Vendor[] {
+        if (!Array.isArray(vendorsAsTexts)) return [];
+
+        return vendorsAsTexts.map((vendor) => {
+            if (typeof vendor !== "string") return vendor as Vendor;
+
+            const text = vendor;
             const [name, number, freq] = text.split(',');
             return {
                 name,
@@ -37,39 +64,30 @@ const useSdkConfig = (appConfig: Config): SdkConfig | null | undefined => {
         if(!appConfig?.r2Domain) return
         if (window.sdkConfigCache) {
             setSdkConfig(window.sdkConfigCache);
-            return;
         }
 
         if (!window.fetchPromise) {
             window.fetchPromise = (async () => {
                 let attempts = 0;
-                let headers: Record<string, string> = {};
 
                 // Retrieve cached metadata
-                const cachedMetadata = localStorage.getItem(CACHE_KEY) || defaultFactoryData;
+                const cachedMetadata = readCachedMetadata();
                 if (cachedMetadata) {
-                    const { etag, lastModified, cachedData } = JSON.parse(cachedMetadata);
+                    const { cachedData } = cachedMetadata;
                     if (cachedData) {
                         window.sdkConfigCache = cachedData;
                         setSdkConfig(cachedData);
                         //return cachedData;
                     }
-                    if (etag) headers["If-None-Match"] = etag;
-                    if (lastModified) headers["If-Modified-Since"] = lastModified;
                 }
 
-                consoleLog("useSdkConfig.headers: ", headers)
+                consoleLog("useSdkConfig.refreshing")
 
                 while (attempts < MAX_RETRIES) {
                     try {
-                        const response = await axios.get(`https://${appConfig.r2Domain}/sdk_config.json`, {
-                            headers,
-                            validateStatus: (status) => status < 500 // Accept 304 Not Modified
-                        });
-
-                        if (response.status === 304) {
-                            consoleLog("useSdkConfig.notModied: ", response.status)
-                            return window.sdkConfigCache;
+                        const response = await axios.get(addCacheBust(`https://${appConfig.r2Domain}/sdk_config.json`));
+                        if (typeof response.data !== "object") {
+                            throw new Error("Invalid SDK config response")
                         }
 
                         const config: SdkConfig = response.data as SdkConfig;
@@ -81,6 +99,7 @@ const useSdkConfig = (appConfig: Config): SdkConfig | null | undefined => {
                         localStorage.setItem(CACHE_KEY, JSON.stringify({
                             etag: response.headers["etag"],
                             lastModified: response.headers["last-modified"],
+                            cachedAt: Date.now(),
                             cachedData: config
                         }));
 
@@ -98,8 +117,11 @@ const useSdkConfig = (appConfig: Config): SdkConfig | null | undefined => {
                         }
                     }
                 }
+                if (window.sdkConfigCache) return window.sdkConfigCache;
                 return null;
-            })();
+            })().finally(() => {
+                window.fetchPromise = null;
+            });
         }
 
         window.fetchPromise.then((config) => {

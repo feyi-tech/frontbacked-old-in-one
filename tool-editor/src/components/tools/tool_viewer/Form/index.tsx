@@ -45,8 +45,9 @@ import useDefaultFieldsValue from '../../tool_editor/Form/svg-processor/hooks/us
 import HowToPay from '../../HowToPay';
 import { getStatusColor } from '../../../shipview/utils';
 import { 
-    Fields, FieldsData, TemplatesResults, downloadSvgAsImage, splitElementNameWithDirective, splitSvgElementId, valueOfParseValue 
+    Fields, FieldsData, TemplatesResults, splitElementNameWithDirective, splitSvgElementId, valueOfParseValue
 } from 'frontbacked-svg';
+import { downloadSvgAsImage } from '@/root/src/utils/getSvg';
 
 
 const getDirectivesValues = (data?: FieldsData | null, fields?: Fields): string[] => {
@@ -116,6 +117,7 @@ const Form: React.FC<FormType> = ({
     const { user, sdkConfig } = useFrontbacked()
     const [ isLoading, setIsLoading ] = useState<boolean>(false)
     const [ hasDownloaded, setHasDownloaded ] = useState<boolean>(false)
+    const saveMessage = `Your ${tool?.name || "Item"} is ready to save.`
 
     const {
         templatesLoading, templatesError,
@@ -243,12 +245,6 @@ const Form: React.FC<FormType> = ({
         SvgRenderer.getSvg(R2_DOMAIN, data, selectedTemplateData, fonts, data.is_freemium, size)
         .then(svg => {
             //console.log("formatDate.SVG2: ", svg, tool)
-            toast({
-                description: `Your ${tool?.name || "item"} will download shortly.`,
-                status: "info",
-                duration: 4000,
-                isClosable: true
-            })
             //console.log("formatDate.SVG2:1")
             downloadSvgAsImage(
                 svg, format, 
@@ -259,6 +255,12 @@ const Form: React.FC<FormType> = ({
                 //console.log("formatDate.SVG2:2")
                 //console.log("parsedSvg.SVGG3: ")
                 setIsLoading(false)
+                toast({
+                    description: saveMessage,
+                    status: "success",
+                    duration: 5000,
+                    isClosable: true
+                })
                 setHasDownloaded(true)
                 setTimeout(() => {
                     setHasDownloaded(false)
@@ -285,9 +287,9 @@ const Form: React.FC<FormType> = ({
             )
             .then(result => {
                 toast({
-                    description: `Your ${tool?.name || "item"} will download shortly.`,
-                    status: "info",
-                    duration: 4000,
+                    description: saveMessage,
+                    status: "success",
+                    duration: 5000,
                     isClosable: true
                 })
                 setIsLoading(false)
@@ -739,7 +741,7 @@ const Form: React.FC<FormType> = ({
                                 {
                                     hasDownloaded?
                                     <Quote status="success">
-                                        Check your download folder for the downloaded {tool?.name || "Item"}.
+                                        {saveMessage}
                                     </Quote> : null
                                 }
 

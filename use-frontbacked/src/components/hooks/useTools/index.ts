@@ -19,11 +19,11 @@ export interface UseToolsResult extends ToolsData {
 
 const MAX_RETRIES = 5;
 const CACHE_KEY = "tools-cache-metadata";
+const CACHE_BUST_KEY = "_fb_cache_bust";
 
 // let toolsCache: ToolsData | null = null;
 // let toolsFetchPromise: Promise<ToolsData | null> | null = null;
 
-const defaultFactoryData = '{"etag":"W/\\"97cce03e8c6f6c8092dfac11069679e7\\"","lastModified":"Fri, 23 May 2025 17:24:27 GMT","cachedData":{"totalUpdates":1,"lastUpdatedOn":"Fri, 23 May 2025 17:24:18 GMT","tools":[{"id":"U8SL1BvlIb1nxj4JNCNX","siteUrl":"/bank","mobileVideoUrl":null,"is_static":true,"desktopVideoUrl":null,"isActive":true,"isHidden":false,"update_price":0.1,"allow_freemium":true,"create_price_is_monthly":true,"rank":1,"icon":"Building","siteLogoUrl":"/templates/tool-U8SL1BvlIb1nxj4JNCNX.jpg","authorId":"f6dcBr3nBJQNLeRwN1ZeHYTZqGC2","youtube":null,"name":"Online Banking Website","chat_supported":true,"create_price":20000,"quarterly_price":50000,"yearly_price":150000,"create_price_discount":0,"description":"Create an online banking website for your content. No more building a custom online banking website from scratch every time you need to film a banking scene.","x":["authorId,uid,0,0,false,true,false","createdAt,current_time,0,0,false,true,false","updatedAt,current_time,0,0,true,true,true","profilePhoto,string,0,300,true,true,false","email,string,0,64,true,true,false","phone,string,0,32,true,true,false","accountType,string,0,64,true,true,false","gender,string,0,64,true,true,false","maritalStatus,string,0,64,true,true,false","dob,string,0,16,true,true,false","password,string,6,16,true,true,false","pin,number,1000,9999,true,true,false","address,string,0,128,true,true,false","occupation,string,0,64,true,true,false","accountNumber_username,number,9000000000,9999999999,false,true,false","fullname,string,0,64,true,true,false","currencySymbol,string,0,64,true,true,false","disableAccount,boolean,0,8,true,true,false","accountBalance,number,0,999999999999999,true,false,false","autoRenewSubscription,boolean,0,8,true,true,false","credits,array:string:1:200,0,10,true,false,false","debits,array:string:1:200,0,10,true,false,false","totalCredits,number,0,999999999999999,true,false,false","totalDebits,number,0,999999999999999,true,false,false","disableAccountError,string,1,500,true,false,false","noTxGeneration,boolean,0,8,false,false,false","isHidden,boolean,1,8,true,false,false","isActive,boolean,1,8,true,false,false","txProcessingDuration,string,1,64,true,true,false","isInActive,boolean,0,8,true,false,false"],"tool_version_code":7},{"id":"0QZLQQKVTRV3Q6SFAIEA","authorId":"f6dcBr3nBJQNLeRwN1ZeHYTZqGC2","createdAt":{"_seconds":1733770038,"_nanoseconds":796000000},"is_static":false,"isActive":true,"is_freemium":true,"icon":"ShippingFast","isHidden":false,"editables":"Shipping_Status@small.select, error_message.textarea, expected_arrival_date.date","templates_url":"/templates/templates-awsuv5ba.json?updates=23","youtube":null,"mobileVideoUrl":null,"desktopVideoUrl":null,"allow_freemium":true,"chat_supported":true,"create_price":10000,"message":"ID_TITLE == Tracking ID\\nLINK == zendcargo.com\\nCONTENT == Track your shipment using the tracking ID above at the tracking website: {LINK}.","description":"Create a shipping invoice with a tracking website for your content. No more building a custom shipping site from scratch every time you need to film a shipping scene.","update_price":200,"updatedAt":{"_seconds":1746816982,"_nanoseconds":404000000},"rank":2,"name":"Shipping","parent":"","x":["authorId,uid,0,0,false,true,false","createdAt,current_time,0,0,false,true,false","expectedArrivalDate,time,0,0,true,true,false","invoiceNumber,string,1,16,false,true,false","packageContent,string,1,64,false,true,false","packageDestinationAddress,string,1,64,false,true,false","packageDestinationEmail,string,1,256,false,true,false","packageDestinationPhone,string,1,16,false,true,false","packageRecipientName,string,1,128,false,true,false","packageWeight,string,1,32,false,true,false","senderEmail,string,1,256,false,true,false","senderName,string,1,128,false,true,false","shipmentDate,time,0,0,false,true,false","shipmentFee,string,0,32,false,true,false","shippingStatus,string,1,32,true,true,false","updatedAt,current_time,0,0,true,true,true","costCurrency,string,0,64,false,false,false","errorMessage,string,1,500,true,false,false"],"tool_version_code":7,"freemiumDownloadMessage":"The shipping invoice will have watermark. The tracking website will also have a \\"fake tracking\\" message.","premiumDownloadMessage":"The shipping invoice will be clean with no watermark. The tracking website will also be clean with no \\"fake tracking\\" message.","templates":[{"id":"hwd7x6ou","name":"Shipping Invoice with Tracking Website","logo":"https://r2.softbaker.com/templates/templates-awsuv5ba-hwd7x6ou-logo.jpeg","data_url":"https://r2.frontbacked.com/templates/templates-awsuv5ba-hwd7x6ou-data.json?updates=1","is_default":true,"split_on_download":false,"thumbnail":"https://r2.frontbacked.com/templates/tools-awsuv5ba-hwd7x6ou-thumbnail.jpg?updates=1&tct=1748021058263"}]},{"id":"5vCsgJJVsFYhV4dZYQdI","mobileVideoUrl":null,"is_static":true,"desktopVideoUrl":null,"name":"Invoice","isActive":true,"isHidden":false,"allow_freemium":true,"siteUrl":"/invoice","siteLogoUrl":"/templates/tool-5vCsgJJVsFYhV4dZYQdI.jpg","authorId":"f6dcBr3nBJQNLeRwN1ZeHYTZqGC2","youtube":null,"description":"Create a payment invoice easily.","rank":3,"update_price":200,"create_price":5000,"x":["authorId,uid,0,0,false,true,false","createdAt,current_time,0,0,false,true,false","updatedAt,current_time,0,0,true,true,true","companyName,string,2,64,false,true,false","companyAddress,string,2,64,false,true,false","customerName,string,2,64,false,true,false","customerAddress,string,2,64,false,true,false","invoiceNumber,string,2,64,false,true,false","date,time,0,0,false,true,false","currency,string,2,64,false,true,false","items,object_array:{description@string_1_90|quantity@number_1_1000000000000000|price@number_1_1000000000000000},1,6,false,true,false","paymentDetails,string,2,256,false,false,false","vat,number,0,99,false,true,false","logo,string,0,64,false,false,false","waterMarkWithLogo,boolean,0,64,false,true,false","grayScaleWaterMark,boolean,0,64,false,true,false"],"tool_version_code":2},{"id":"tDYsSHDnF58hFCf3nUTk","mobileVideoUrl":null,"is_static":true,"desktopVideoUrl":null,"icon":"Coins","authorId":"f6dcBr3nBJQNLeRwN1ZeHYTZqGC2","youtube":null,"name":"Face Swap Video Call","siteUrl":"/face-swap-video-call","isActive":false,"siteLogoUrl":"/templates/tool-tDYsSHDnF58hFCf3nUTk.jpg?v=2","rank":4,"isHidden":false},{"id":"XFXW1s8LlhiJnZKPbdWX","siteUrl":"/invest","mobileVideoUrl":null,"is_static":true,"desktopVideoUrl":null,"isActive":false,"icon":"MoneyBillAlt","siteLogoUrl":"/templates/tool-XFXW1s8LlhiJnZKPbdWX.jpg","authorId":"f6dcBr3nBJQNLeRwN1ZeHYTZqGC2","youtube":null,"name":"Investment Website","rank":5,"isHidden":false}]}}'
 
 const setR2Host = (url: string, r2Domain: string) => {
     if(!url) return url
@@ -42,6 +42,28 @@ const setR2Host = (url: string, r2Domain: string) => {
     }
 };
 
+const addCacheBust = (url: string): string => {
+    try {
+        const parsedUrl = new URL(url);
+        parsedUrl.searchParams.set(CACHE_BUST_KEY, Date.now().toString());
+        return parsedUrl.toString();
+    } catch (err) {
+        return url;
+    }
+};
+
+const readCachedMetadata = () => {
+    if (!isBrowser()) return null;
+
+    try {
+        const cachedMetadata = localStorage.getItem(CACHE_KEY);
+        return cachedMetadata ? JSON.parse(cachedMetadata) : null;
+    } catch (err) {
+        localStorage.removeItem(CACHE_KEY);
+        return null;
+    }
+};
+
 const useTools = (config: Config): UseToolsResult => {
     const [data, setData] = useState<ToolsData | null>(isBrowser()? window.toolsCache : null);
     const [loading, setLoading] = useState<boolean>(!isBrowser() || !window.toolsCache);
@@ -56,47 +78,38 @@ const useTools = (config: Config): UseToolsResult => {
             setData(window.toolsCache);
             setLoading(false);
             consoleLog("useTools.returns as toolsCache already exist: ", window.toolsCache)
-            return;
         }
 
         if (!window.toolsFetchPromise) {
             window.toolsFetchPromise = (async () => {
                 let attempts = 0;
-                let headers: Record<string, string> = {};
 
                 // Retrieve cached metadata
-                const cachedMetadata = localStorage.getItem(CACHE_KEY) || defaultFactoryData;
+                const cachedMetadata = readCachedMetadata();
                 if (cachedMetadata) {
-                    const { etag, lastModified, cachedData } = JSON.parse(cachedMetadata);
+                    const { cachedData } = cachedMetadata;
                     if (cachedData) {
                         window.toolsCache = cachedData;
                         setData(cachedData);
                         setLoading(false);
                         //return cachedData;
                     }
-                    if (etag) headers["If-None-Match"] = etag;
-                    if (lastModified) headers["If-Modified-Since"] = lastModified;
                 }
 
-                consoleLog("useTools.headers: ", headers)
+                consoleLog("useTools.refreshing")
                 
 
                 while (attempts < MAX_RETRIES) {
                     try {
-                        const response = await axios.get(`https://${config.r2Domain}/templates/tools.json`, {
-                            headers,
-                            validateStatus: (status) => status < 500, // Accept 304 Not Modified
-                        });
-
-                        if (response.status === 304) {
-                            setLoading(false);
-                            consoleLog("useTools.notModied: ", response.status)
-                            return window.toolsCache;
+                        const response = await axios.get(addCacheBust(`https://${config.r2Domain}/templates/tools.json`));
+                        if (typeof response.data !== "object" || !Array.isArray(response.data?.tools)) {
+                            throw new Error("Invalid tools response")
                         }
 
                         window.toolsCache = response.data;
                         setData(response.data);
                         setError(null);
+                        setLoading(false);
 
                         // Save cache metadata
                         localStorage.setItem(
@@ -104,6 +117,7 @@ const useTools = (config: Config): UseToolsResult => {
                             JSON.stringify({
                                 etag: response.headers["etag"],
                                 lastModified: response.headers["last-modified"],
+                                cachedAt: Date.now(),
                                 cachedData: response.data,
                             })
                         );
@@ -112,18 +126,25 @@ const useTools = (config: Config): UseToolsResult => {
                         return response.data;
                     } catch (err: any) {
                         if (err.response?.status === 404) {
-                            setError("Resource not found (404)");
+                            if (!window.toolsCache) setError("Resource not found (404)");
                             break;
                         }
                         attempts++;
                         if (attempts === MAX_RETRIES) {
-                            setError("Failed to fetch data after multiple attempts");
+                            if (!window.toolsCache) setError("Failed to fetch data after multiple attempts");
                         }
                     }
                 }
+                if (window.toolsCache) {
+                    setError(null);
+                    setLoading(false);
+                    return window.toolsCache;
+                }
                 setLoading(false);
                 return null;
-            })();
+            })().finally(() => {
+                window.toolsFetchPromise = null;
+            });
         }
 
         window.toolsFetchPromise.then((result) => {

@@ -10,6 +10,14 @@ app.use(cors());
 app.use(express.json());
 
 const bucketName = process.env.R2_BUCKET;
+const allowedReferers = (process.env.ALLOWED_REFERERS || 'http://localhost:3000,http://localhost:3001,http://localhost:3002,http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const isAllowedReferer = (referer) => {
+  return !!referer && allowedReferers.some((origin) => referer.startsWith(origin));
+};
 
 //const client = new S3Client(clientParams);
 //const command = new GetObjectCommand(getObjectParams);
@@ -30,7 +38,7 @@ app.post('/get-presigned-url', async (req, res) => {
 
   // Validate the request origin
   const referer = req.headers.referer;
-  if (!referer || !referer.startsWith('http://localhost:3000')) {
+  if (!isAllowedReferer(referer)) {
     return res.status(403).json({ error: 'Forbidden' });
   }
 
@@ -58,7 +66,7 @@ app.post('/get-presigned-delete-url', async (req, res) => {
     const { fileName, dir } = req.body;
   
     const referer = req.headers.referer;
-    if (!referer || !referer.startsWith('http://localhost:3000')) {
+    if (!isAllowedReferer(referer)) {
       return res.status(403).json({ error: 'Forbidden' });
     }
   

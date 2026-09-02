@@ -1097,12 +1097,14 @@ const port = 4001;
 
 app.use(cors({
   origin: "*",//origins,
-  methods: 'POST',
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 // Handle preflight requests
 app.options('*', cors({
   origin: "*",//origins,
-  methods: 'POST',
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
 
@@ -1880,7 +1882,7 @@ app.post('/debit', validateRecaptcha, async (req, res) => {
 
 app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
   const { uid } = req;
-  const { id, user_uploads, selectedSide } = req.body;
+  const { id, user_uploads, selectedSide, width } = req.body;
 
   if (!id || !user_uploads || (typeof user_uploads !== "object")) {
     closeAdmin();
@@ -1919,7 +1921,13 @@ app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
       })
     }
 
-    var tools = (await axios.get(`https://${ENV_R2_CUSTOM_DOMAIN.value()}/templates/tools.json`)).data?.tools;
+    const freshR2Url = (url) => {
+      const urlObj = new URL(setR2Host(url, ENV_R2_CUSTOM_DOMAIN.value()));
+      urlObj.searchParams.set("_fb_cache_bust", Date.now().toString());
+      return urlObj.toString();
+    };
+
+    var tools = (await axios.get(freshR2Url("/templates/tools.json"))).data?.tools;
     tools = arrayToMap("id", tools || [])
 
     if(!tools[data.toolId]) {
@@ -1932,16 +1940,16 @@ app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
     const templatesMap = arrayToMap("id", tools[data.toolId]?.templates || [])
     const template = templatesMap[data.template_id]
 
-    if(!tools[data.toolId]) {
+    if(!template?.data_url) {
       closeAdmin();
       return res.status(400).json({
         error: "Invalid template. Please report to the admin."
       })
     }
 
-    const templateData = (await axios.get(template.data_url)).data;
+    const templateData = (await axios.get(freshR2Url(template.data_url))).data;
 
-    if(!tools[data.toolId]) {
+    if(!templateData?.svg || typeof templateData !== "object") {
       closeAdmin();
       return res.status(500).json({
         error: "Failed to get the template data. Please report to the admin."
@@ -1967,9 +1975,9 @@ app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
     const fonts = await generateFontMap(ENV_R2_CUSTOM_DOMAIN.value(), fontsFamily)
     
     const splits = (template?.split_on_download || template?.split_on_download_hr) === true
-    var highQuality = false
-    highQuality = highQuality && !data.is_freemium
-    const size = highQuality? (splits? 2048 : 1024) : splits? 1024 : 728
+    const requestedWidth = Number(width || 0);
+    const maxWidth = data.is_freemium ? (splits ? 1024 : 728) : (splits ? 2048 : 1024);
+    const size = Math.max(1, Math.min(requestedWidth || maxWidth, maxWidth));
 
     svg = await getSvg(ENV_R2_CUSTOM_DOMAIN.value(), data, templateData, fonts, data.is_freemium, size, null, FILE_FIELD_TYPES_DEFUALT_FILES)
     

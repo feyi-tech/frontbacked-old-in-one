@@ -13,7 +13,11 @@
 
 export default {
   async fetch(request: Request, env: { AI: any }): Promise<Response> {
-	return new Response('Hello World!');
+	if (request.method === "OPTIONS") {
+	  return new Response(null, { headers: corsHeaders() });
+	}
+
+	return new Response('Hello World!', { headers: corsHeaders() });
 	/*
 
     const formData = await request.formData();
@@ -41,7 +45,7 @@ export default {
     return new Response(response as ArrayBuffer, {
       headers: {
         "content-type": "image/png",
-		"Access-Control-Allow-Origin": "*"
+		...corsHeaders()
       },
     });*/
   }
@@ -51,7 +55,8 @@ function corsHeaders() {
   return {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Accept, Cache-Control, X-Requested-With",
+    "Access-Control-Max-Age": "86400",
   };
 }
 
