@@ -80,14 +80,15 @@ const DownloadType: React.FC<DownloadType> = ({
             const tool = onGetTool(toolId)
             consoleLog("DownloadType.setDocRules", tool)
             setDocRules(!tool? null : {
-                ...(docRules || {}),
-                allow_freemium: tool?.allow_freemium || true,
-                create_price: tool?.create_price || 0,
-                update_price: tool?.update_price || 0,
-                create_price_is_monthly: tool?.create_price_is_monthly || false,
+                allow_freemium: tool?.allow_freemium ?? true,
+                create_price: tool?.create_price ?? 0,
+                update_price: tool?.update_price ?? 0,
+                create_price_is_monthly: tool?.create_price_is_monthly ?? false,
                 yearly_price: tool?.yearly_price,
                 quarterly_price: tool?.quarterly_price
             })
+        } else {
+            setDocRules(null)
         }
 
     }, [onGetTool, toolId])
@@ -245,7 +246,7 @@ const DownloadType: React.FC<DownloadType> = ({
                 setAutoProcessOn(false)
             }
         }
-    }, [docRules])
+    }, [docRules, permission.isToolsEditor, toolId, updateMessage, removeFreemiumBeforeUpdate, renewSubscription, isFreemium])
 
     if(
         (permission.isToolsEditor && toolId == "other_tools") ||

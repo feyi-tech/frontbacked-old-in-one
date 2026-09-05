@@ -1,6 +1,6 @@
 {
   "name": "use-frontbacked",
-  "version": "5.1.6",
+  "version": "5.1.7",
   "description": "Frontbacked Hook",
   "scripts": {
     "dev": "npm --prefix ./example run dev",
@@ -43,6 +43,7 @@
     "html-webpack-plugin": "^5.5.0",
     "identity-obj-proxy": "^3.0.0",
     "jest": "^28.1.3",
+    "jest-environment-jsdom": "^28.1.3",
     "next": "^14.0.1",
     "react": "18.2.0",
     "react-dom": "18.2.0",

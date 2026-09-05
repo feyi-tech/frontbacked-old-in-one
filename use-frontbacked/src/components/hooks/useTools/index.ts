@@ -64,9 +64,24 @@ const readCachedMetadata = () => {
     }
 };
 
+const readCachedToolsData = (): ToolsData | null => {
+    if (!isBrowser()) return null;
+    if (window.toolsCache) return window.toolsCache;
+
+    const cachedMetadata = readCachedMetadata();
+    const cachedData = cachedMetadata?.cachedData;
+    if (cachedData) {
+        window.toolsCache = cachedData;
+        return cachedData;
+    }
+
+    return null;
+};
+
 const useTools = (config: Config): UseToolsResult => {
-    const [data, setData] = useState<ToolsData | null>(isBrowser()? window.toolsCache : null);
-    const [loading, setLoading] = useState<boolean>(!isBrowser() || !window.toolsCache);
+    const cachedToolsData = readCachedToolsData();
+    const [data, setData] = useState<ToolsData | null>(cachedToolsData);
+    const [loading, setLoading] = useState<boolean>(!cachedToolsData);
     const [error, setError] = useState<string | null>(null);
 
     const [toolsById, setToolsById] = useState<{ [x: string]: DynamicTool } | null>(null);
@@ -74,10 +89,11 @@ const useTools = (config: Config): UseToolsResult => {
 
     useEffect(() => {
         if(!config?.r2Domain) return
-        if (window.toolsCache) {
-            setData(window.toolsCache);
+        const cachedToolsData = readCachedToolsData();
+        if (cachedToolsData) {
+            setData(cachedToolsData);
             setLoading(false);
-            consoleLog("useTools.returns as toolsCache already exist: ", window.toolsCache)
+            consoleLog("useTools.returns cached tools data: ", cachedToolsData)
         }
 
         if (!window.toolsFetchPromise) {
@@ -85,15 +101,10 @@ const useTools = (config: Config): UseToolsResult => {
                 let attempts = 0;
 
                 // Retrieve cached metadata
-                const cachedMetadata = readCachedMetadata();
-                if (cachedMetadata) {
-                    const { cachedData } = cachedMetadata;
-                    if (cachedData) {
-                        window.toolsCache = cachedData;
-                        setData(cachedData);
-                        setLoading(false);
-                        //return cachedData;
-                    }
+                const cachedData = readCachedToolsData();
+                if (cachedData) {
+                    setData(cachedData);
+                    setLoading(false);
                 }
 
                 consoleLog("useTools.refreshing")
