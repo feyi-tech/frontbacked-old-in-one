@@ -10,11 +10,13 @@ const cors = require('cors');
 const admin = require('firebase-admin');
 const FieldValue = require('firebase-admin').firestore.FieldValue;
 const Web3 = require("web3").default;
-const serviceAccount = require("./serviceAccountKey.json");
+// Google runtime supplies its service identity; private keys are never bundled.
 const WalletFactory = require('./WalletFactory');
 const { COINS, PRICE_DATA_TTL_MINUTES, REF_PCT, MAX_BIG_INT_STRING_DIGITS, MAX_RISKY_OPERATION_LOGIN_AGE_IN_SECONDS, DOLLAR_MARKET_PRICE_SHIFT_FILL, MAX_IMAGES_UPLOAD_SIZE, CURRENCY_SYMBOL } = require('./utils/c');
 const { isEthAddress } = require('./utils/f');
-const { defineString } = require('firebase-functions/params');
+const { defineString, defineSecret } = require('firebase-functions/params');
+const CLASSIC_INGRESS_SECRET = defineSecret('CLASSIC_BRIDGE_SECRET_B64URL');
+const CLASSIC_WALLET_SECRET = defineSecret('CLASSIC_WALLET_SECRET_B64URL');
 const { splitFunds } = require('./split-funds');
 const { getCoinsPrices, getCoinBalanceKey } = require('./utils');
 const { Timestamp } = require('firebase-admin/firestore');
@@ -29,6 +31,8 @@ const loginToAlat = require('./wema_utils/login');
 const getAlatHistory = require('./wema_utils/get_history');
 const { checkAlatDeposits } = require('./wema_utils');
 const { generateFincraCheckoutLink } = require('./fincra');
+const classicBridge = require('./classic-platform-bridge');
+const { updateExistingRecord, renewExistingRecord } = require('./classic-record-operations');
 
 
 // Load environment variables from Firebase config
@@ -79,7 +83,7 @@ const readServerCoinBalanceInCoin = (coin, balanceDoc) => {
 
 const initAdminFinal = () => {
   admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+    credential: admin.credential.applicationDefault()
   });
 }
 
@@ -208,6 +212,8 @@ const calculateHighDepositBonus = (totalDeposit) => {
 
 const updateBalance = (directUid, coins, referralId, recipientEmail) => {
   return new Promise(async (resolve, reject) => {
+    if (classicBridge.isWalletMigrationPaused()) return reject({ error: 'Wallet updates are temporarily paused.', code: 'wallet_migration_paused', status:503 });
+    if (classicBridge.isCutoverEnabled()) return reject({ error: 'Manage your wallet from your main dashboard.', code: 'classic_wallet_moved' });
     if(await walletUpdatePaused()) return reject({ error: "Balance update currently disabled. Please try again later" });
 
     if(recipientEmail) {
@@ -428,6 +434,7 @@ const updateBalance = (directUid, coins, referralId, recipientEmail) => {
       Promise.all(promises)
       .then((promisesResult) => {
         // Commit the batch to update the document
+        classicBridge.assertWalletWritesAllowed();
         batchWriter.commit()
         .then(() => {
           const errorCoins = []
@@ -462,6 +469,8 @@ const updateBalance = (directUid, coins, referralId, recipientEmail) => {
 }
 
 const createWallets = async (minPendingWallets, maxPendingWallets, coinKey, secrets) => {
+  classicBridge.assertWalletWritesAllowed();
+  if (classicBridge.isCutoverEnabled()) throw new Error('Legacy wallet creation is disabled after the platform wallet cutover.');
   // Get a reference to the "wallets" collection
   const walletsCollection = admin.firestore().collection('wallets');
 
@@ -888,6 +897,10 @@ const ruleDocToRule = (ruleDoc, doc, isEdit, uid, dynamicToolId) => {
 }
 const saveDoc = (uid, collection, dynamicToolId, docId, doc, isEdit) => {
   return new Promise(async (resolve, reject) => {
+    if (classicBridge.isWalletMigrationPaused()) return reject({ error: 'Wallet updates are temporarily paused.', code:'wallet_migration_paused',status:503 });
+    // All cutover edits use updateExistingRecord: it cannot create a missing
+    // document, uses the shared wallet, and commits a durable accounting intent.
+    if (classicBridge.isCutoverEnabled()) return reject({ error: 'This action is unavailable from Classic.', code: 'classic_legacy_writer_disabled' });
     // Get the rule file for the collection
     const collectionRuleDocRef = admin.firestore().doc(
       collection? `collection_rule/${collection}` : `other_tools/${dynamicToolId}`
@@ -1039,6 +1052,7 @@ const saveDoc = (uid, collection, dynamicToolId, docId, doc, isEdit) => {
       }
 
       // Commit the batch to update the document
+      if (classicBridge.isWalletMigrationPaused()) return reject({error:'Wallet updates are temporarily paused.',code:'wallet_migration_paused',status:503});
       batchWriter.commit()
       .then(async () => {
         if(filesToDelete.length > 0) {
@@ -1123,11 +1137,23 @@ app.use((req, res, next) => {
 
 app.use(express.json({
   limit: "2mb",
-  strict: true
+  strict: true,
+  verify: (req, res, buffer) => { req.classicRawBody = Buffer.from(buffer); }
 }));
+
+app.use((req, res, next) => classicBridge.cutoverRouteGuard(req, res, next));
 
 // Middleware to authenticate Firebase user
 const authenticateFirebaseUser = async (req, res, next) => {
+  if (classicBridge.isCutoverEnabled()) {
+    try {
+      classicBridge.authenticateBridge(req);
+      initAdmin();
+      return next();
+    } catch (error) {
+      return res.status(error.status || 401).json({ error: error.status === 503 ? 'Please try again shortly.' : 'Please sign in again.', code: error.code || 'classic_auth_required' });
+    }
+  }
   const token = req.headers.authorization;
 
   if (!token) {
@@ -1211,6 +1237,16 @@ const validateRecaptcha = async (req, res, next) => {
 
 // Called to renew a subscription automatically
 const renewSubscription = (res, collection, id, docData) => {
+  if (classicBridge.isWalletMigrationPaused()) return Promise.reject({code:503,data:{error:'Wallet updates are temporarily paused. Please try again shortly.',code:'wallet_migration_paused'}});
+  if (classicBridge.isCutoverEnabled()) {
+    return renewExistingRecord({
+      db: admin.firestore(), collection, docId: id, getNextRenewalDate,
+      timestamp: FieldValue.serverTimestamp(), cohort: process.env.CLASSIC_MIGRATION_COHORT,
+    }).then(async () => {
+      const refreshed = await admin.firestore().doc(`${collection}/${id}`).get();
+      return { code: 200, data: { data: { id, ...refreshed.data() } } };
+    }).catch((error) => Promise.reject({ code: error.status || 503, data: { error: 'logins_finished', info: 'Please manage this website from your main dashboard.' } }));
+  }
   
   return new Promise((resolve, reject) => {
     const collectionRuleDocRef = admin.firestore().doc(`collection_rule/${collection}`);
@@ -1260,6 +1296,7 @@ const renewSubscription = (res, collection, id, docData) => {
       }, { merge: true });
 
       // Commit the batch to update the document
+      if (classicBridge.isWalletMigrationPaused()) return reject({code:503,data:{error:'Wallet updates are temporarily paused.',code:'wallet_migration_paused'}});
       batchWriter.commit()
       .then(() => {
         return resolve({
@@ -1353,6 +1390,18 @@ app.post('/update_doc', authenticateFirebaseUser, async (req, res) => {
   if(!docId || typeof docId != "string") return res.status(400).json({error: "Empty document id"});
   if(!doc || !(Object.prototype.toString.call(doc) === '[object Object]') || Object.keys(doc).length == 0) return res.status(400).json({error: "Empty document"});
 
+  if (classicBridge.isCutoverEnabled()) {
+    try {
+      const result = await updateExistingRecord({
+        db: admin.firestore(), identity: req.classicIdentity, collection, dynamicToolId, docId, doc,
+        compileRule: ruleDocToRule, timestamp: FieldValue.serverTimestamp(), rawBody: classicBridge.rawRequestBody(req),
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: error.code === 'insufficient_balance' ? 'Please fund your wallet and try again.' : 'Your changes could not be saved. Refresh the page and try again.', code: error.code || 'classic_update_failed' });
+    } finally { closeAdmin(); }
+  }
+
 
   saveDoc(uid, collection, dynamicToolId, docId, doc, true)
   .then(result => {
@@ -1361,6 +1410,21 @@ app.post('/update_doc', authenticateFirebaseUser, async (req, res) => {
   .catch(error => {
     res.status(400).json(error);
   })
+});
+
+// Reservation deadline events resolve a single exact operation. Creating a
+// cancellation tombstone fences this handler against a late record transaction.
+app.post('/classic-internal/intent/resolve', authenticateFirebaseUser, async (req, res) => {
+  if (!classicBridge.isCutoverEnabled()) return res.status(404).json({ error: 'Not found.' });
+  try {
+    if (req.body.firebaseUid !== req.uid || req.body.platformUserId !== req.classicIdentity.platform_user_id || req.body.cohort !== req.classicIdentity.cohort) {
+      return res.status(403).json({ error: 'Access denied.' });
+    }
+    const resolution = await classicBridge.resolveIntent(admin.firestore(), req.body, FieldValue.serverTimestamp());
+    return res.status(200).json(resolution);
+  } catch (error) {
+    return res.status(error.status || 503).json({ error: 'Please try again shortly.', code: error.code || 'classic_intent_unavailable' });
+  } finally { closeAdmin(); }
 });
 
 app.post('/update_payment_address', authenticateFirebaseUser, async (req, res) => {
@@ -1466,6 +1530,7 @@ app.post('/transfer_credit', authenticateFirebaseUser, async (req, res) => {
     }, { merge: true });
 
     // Commit the transaction
+    classicBridge.assertWalletWritesAllowed();
     await batch.commit();
 
     return res.status(200).json({ message: "Transfer successful!" });
@@ -1503,6 +1568,8 @@ async function getValidAccessIdDoc(access_id_list) {
 
 const canUpload = async (uid, dir, fileName) => {
   if(!uid || !dir || !fileName) return false
+
+  if (classicBridge.isCutoverEnabled() && dir === `classic-uploads/${uid}` && /^[0-9a-f-]{36}\.jpg$/i.test(fileName)) return true;
 
   // Prefixes
   const folder = dir.startsWith("/")? dir : `/${dir}`
@@ -1958,6 +2025,23 @@ app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
 
     var totalSize = 0
     for (const [fieldKey, resized] of Object.entries(user_uploads)) {
+      if (classicBridge.isCutoverEnabled()) {
+        if (!resized || typeof resized !== 'object' || typeof resized.r2Key !== 'string' ||
+            !resized.r2Key.startsWith(`classic-uploads/${uid}/`) ||
+            !/^[0-9a-f-]{36}\.jpg$/i.test(resized.r2Key.slice(`classic-uploads/${uid}/`.length))) {
+          return res.status(400).json({ error: 'Please upload your images again.' });
+        }
+        const client = new S3Client({ region: 'auto', endpoint: ENV_R2_S3_ENDPOINT.value(), credentials: {
+          accessKeyId: ENV_R2_S3_ACCESS_KEY_ID.value(), secretAccessKey: ENV_R2_S3_SECRET_ACCESS_KEY.value(),
+        } });
+        const object = await client.send(new GetObjectCommand({ Bucket: ENV_R2_BUCKET.value(), Key: resized.r2Key }));
+        if (!object.ContentLength || object.ContentLength + totalSize > MAX_IMAGES_UPLOAD_SIZE) return res.status(400).json({ error: 'Please choose smaller images.' });
+        const bytes = await object.Body.transformToByteArray();
+        totalSize += bytes.length;
+        if (totalSize > MAX_IMAGES_UPLOAD_SIZE) return res.status(400).json({ error: 'Please choose smaller images.' });
+        data[fieldKey] = `data:image/jpeg;base64,${Buffer.from(bytes).toString('base64')}`;
+        continue;
+      }
       data[fieldKey] = resized
       totalSize += resized.length
       console.log("base64Uploads:", fieldKey, resized.slice(0, 30), 
@@ -1999,6 +2083,20 @@ app.post('/download_svg_result', authenticateFirebaseUser, async (req, res) => {
       // Extract base64 data after the comma
     const base64Data = image.split(',')[1];
     const imageBuffer = Buffer.from(base64Data, 'base64');
+
+    if (classicBridge.isCutoverEnabled()) {
+      const client = new S3Client({ region: 'auto', endpoint: ENV_R2_S3_ENDPOINT.value(), credentials: {
+        accessKeyId: ENV_R2_S3_ACCESS_KEY_ID.value(), secretAccessKey: ENV_R2_S3_SECRET_ACCESS_KEY.value(),
+      } });
+      const bucket = ENV_R2_BUCKET.value();
+      const key = `classic-downloads/${uid}/${crypto.randomUUID()}.jpg`;
+      await client.send(new PutObjectCommand({ Bucket: bucket, Key: key, Body: imageBuffer,
+        ContentType: 'image/jpeg', ContentDisposition: 'attachment; filename="result.jpg"',
+        CacheControl: 'private, no-store' }));
+      const downloadUrl = await getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: key,
+        ResponseContentType: 'image/jpeg', ResponseContentDisposition: 'attachment; filename="result.jpg"' }), { expiresIn: 60 });
+      return res.status(200).json({ downloadUrl, filename: 'result.jpg', contentType: 'image/jpeg' });
+    }
 
     res.setHeader("Content-Type", "image/jpeg");
     res.setHeader("Content-Disposition", "inline; filename=result.jpg");
@@ -2626,7 +2724,21 @@ app.listen(port, () => {
 
 // Replace app.listen() with exports.api = functions.https.onRequest(app);
 exports.api = functions
-.runWith({ memory: "1GB", timeoutSeconds: 540, minInstances: 1 }).https.onRequest(app);
+.runWith({"memory":"1GB","timeoutSeconds":540,"minInstances":1,"serviceAccount":"paybulous@appspot.gserviceaccount.com","ingressSettings":"ALLOW_ALL","secrets":[CLASSIC_INGRESS_SECRET,CLASSIC_WALLET_SECRET]}).https.onRequest(app);
+
+// The committed intent and existing-record update are one Firestore transaction.
+// A single event posts the reserved debit; the Worker's known deadline provides
+// bounded recovery if this trigger fails, without an empty-queue polling job.
+exports.classicPlatformOperationCommitted = functions
+  .runWith({ memory: '256MB', timeoutSeconds: 30, serviceAccount: "paybulous@appspot.gserviceaccount.com", secrets:[CLASSIC_WALLET_SECRET] })
+  .firestore.document('classic_platform_operations/{operationKey}')
+  .onCreate(async (snapshot) => {
+    if (!classicBridge.isCutoverEnabled()) return;
+    const intent = snapshot.data();
+    if (intent.state !== 'record_committed' || intent.amountMinor <= 0) return;
+    const command = classicBridge.validateIntent(intent);
+    await classicBridge.requestWallet({ ...command, action: 'commit' });
+  });
 
 /*
 // Scheduled function to run every 10 minutes
@@ -2699,8 +2811,9 @@ const PAYSTACK_STATUS_CODES = {
 }
 
 exports.fincraWebhook = functions
-.runWith({ memory: "1GB", timeoutSeconds: 540 })
+.runWith({"memory":"1GB","timeoutSeconds":540,"minInstances":0,"serviceAccount":"paybulous@appspot.gserviceaccount.com","ingressSettings":"ALLOW_ALL","secrets":[CLASSIC_WALLET_SECRET]})
 .https.onRequest(async (req, res) => {
+  if (classicBridge.isWalletMigrationPaused()) return res.status(503).send('Wallet updates are temporarily paused. Please retry shortly.');
   // Step 1: Ensure it’s a Paystack POST request
   if (req.method !== 'POST') {
       return res.status(405).send('Method Not Allowed');
@@ -2717,8 +2830,14 @@ exports.fincraWebhook = functions
   const FINCRA_SECRET = ENV_FINCRA_WEBHOOK_SK.value();
   const FINCRA_SECRET_OLD = ENV_FINCRA_WEBHOOK_SK_OLD.value();
 
+  if (classicBridge.isCutoverEnabled()) {
+    try {
+      if (!classicBridge.verifyFincraSignature(req, [FINCRA_SECRET, FINCRA_SECRET_OLD])) return res.status(401).send('Invalid signature');
+    } catch { return res.status(503).send('Please try again shortly.'); }
+  }
+
   // Step 2: Validate webhook signature (optional but recommended)
-  if (FINCRA_SECRET) {
+  if (FINCRA_SECRET && !classicBridge.isCutoverEnabled()) {
     var expected = crypto
     .createHmac('SHA512', FINCRA_SECRET)
     .update(bodyString)
@@ -2741,6 +2860,26 @@ exports.fincraWebhook = functions
   }
 
   const event = req.body;
+
+  if (classicBridge.isCutoverEnabled()) {
+    // The platform re-verifies this reference with the provider and owns all
+    // credits, including retries of references seen before the wallet cutover.
+    try {
+      if (!['successful', 'success'].includes(event?.data?.status)) return res.status(200).send('Payment status acknowledged.');
+      const reference = event?.data?.reference;
+      if (typeof reference !== 'string' || !reference || reference.length > 128) return res.status(400).send('Invalid payment reference.');
+      const result = await classicBridge.requestWallet({
+        operationId: `classic:fincra:${reference}`, action: 'provider_credit', provider: 'fincra',
+        providerReference: reference, providerPayload: event,
+      });
+      if (!['committed', 'already_credited', 'pending_verification', 'captured'].includes(result.status)) return res.status(503).send('Please try again shortly.');
+      return res.status(200).send('Payment acknowledged.');
+    } catch {
+      // Do not acknowledge an event until the platform has accepted it. Provider
+      // redelivery is event-driven; this function never falls back to Firestore.
+      return res.status(503).send('Please try again shortly.');
+    }
+  }
 
   if (!Object.keys(PAYSTACK_STATUS_CODES).includes(event.data.status)) {
       console.error("paystackWebhook:", "PAYSTACK_STATUS_CODES.keys != event.data.status", `!Object.keys(${JSON.stringify(PAYSTACK_STATUS_CODES)}).includes(${event.data.status})`)
@@ -2845,6 +2984,7 @@ try {
   }
   batchWriter.set(paystackTxRef, paystackTxData, { merge: true });
 
+  classicBridge.assertWalletWritesAllowed();
   await batchWriter.commit();
 
   return res.status(200).send(msg);

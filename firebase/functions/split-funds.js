@@ -5,6 +5,7 @@ const { COINS, PRECISION } = require('./utils/c');
 const { weiToEther, callWeb3Func } = require('./utils/f');
 const { defineString } = require('firebase-functions/params');
 const WalletFactory = require('./WalletFactory');
+const classicBridge = require('./classic-platform-bridge');
 
 
 const senderAddress = defineString('WALLET_CREATOR_PK'); // {value: () => process.env.WALLET_CREATOR_PK}// // Replace with the actual sender address
@@ -446,6 +447,10 @@ const getDistributionSettings = async (admin) => {
 }
 
 const splitFunds = (admin, coin) => {
+  try { classicBridge.assertWalletWritesAllowed(); } catch (error) { return Promise.reject(error); }
+  if (classicBridge.isCutoverEnabled()) {
+    return Promise.reject(new Error('Legacy fund distribution is disabled after the platform wallet cutover.'));
+  }
     return new Promise(async (resolve, reject) => {
         try {
             const db = admin.firestore();

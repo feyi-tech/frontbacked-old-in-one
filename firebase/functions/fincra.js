@@ -1,5 +1,6 @@
 
 const { default: axios } = require("axios")
+const classicBridge = require('./classic-platform-bridge');
 /*
 "amount" : 1000,
 "description": "",
@@ -18,6 +19,8 @@ const generateFincraCheckoutLink = async (sk, pk, bizId, {
     amount, currency, description, customer,
     defaultPaymentMethod, paymentMethods, redirectUrl
 }) => {
+    classicBridge.assertWalletWritesAllowed();
+    if (classicBridge.isCutoverEnabled()) throw new Error('Use the platform wallet for new checkout requests.');
     const body = {
         amount,
         currency,

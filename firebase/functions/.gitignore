@@ -3,3 +3,5 @@ ignores/
 *.local
 .env
 serviceAccountKey.json
+.env.*
+serviceAccountKey*.json

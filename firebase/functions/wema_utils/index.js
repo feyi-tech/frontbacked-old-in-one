@@ -8,6 +8,7 @@ const { defineString } = require('firebase-functions/params');
 const loginToAlat = require('./login');
 const getAlatHistory = require('./get_history');
 const { FieldValue } = require('firebase-admin/firestore');
+const classicBridge = require('../classic-platform-bridge');
 
 /*
 const defineString = (k) => {
@@ -34,6 +35,10 @@ function isMultipleOfExluded(num) {
 }
 
 async function checkAlatDeposits(admin) {
+    classicBridge.assertWalletWritesAllowed();
+    if (classicBridge.isCutoverEnabled()) {
+        throw new Error('Legacy bank reconciliation is disabled after the platform wallet cutover.');
+    }
     const db = admin.firestore();
     const cacheDocRef = db.doc("cache/alat_info");
     try {

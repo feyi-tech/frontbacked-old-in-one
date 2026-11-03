@@ -9,7 +9,16 @@
         "firebase-debug.log",
         "firebase-debug.*.log",
         "*.local",
-        "utils_ignore"
+        "utils_ignore",
+        ".env",
+        ".env.*",
+        "**/.env",
+        "**/.env.*",
+        "serviceAccountKey*.json",
+        "**/serviceAccountKey*.json",
+        "**/*test*",
+        "**/tx*.json",
+        "**/.DS_Store"
       ]
     }
   ],
