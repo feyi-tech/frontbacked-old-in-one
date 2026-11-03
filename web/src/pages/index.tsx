@@ -4,7 +4,7 @@ import { Box, HStack, Heading, Text, VStack } from '@chakra-ui/react';
 import useColorValue from '../hooks/useColorValue';
 import { useWindowWidth } from '@react-hook/window-size';
 import { useEffect, useMemo, useState } from 'react';
-import { FaMoneyBill, FaPaintBrush, FaSignInAlt, FaSignOutAlt, FaSync, FaTelegramPlane, FaTools, FaWallet } from 'react-icons/fa';
+import { FaPaintBrush, FaSignInAlt, FaSignOutAlt, FaSync, FaTelegramPlane, FaTools, FaWallet } from 'react-icons/fa';
 import { useFrontbacked } from 'use-frontbacked';
 import { Menu } from '../components/PageBody/index.types';
 import Swal from 'sweetalert2';
@@ -118,48 +118,6 @@ const Home = () => {
     myWallet,
     {...allTools}
   ]
-  const menuAff: Menu[] = [
-    myWallet,
-    {
-      title: "Make Money",
-      forceMobileDisplay: false,
-      onClick: () => {
-        Swal.fire({
-          title: "Earn on Frontbacked",
-          text: `Frontbacked allows you to earn BNB by telling your friends about Frontbacked. Just share your referral link with your friends and start earning a ${aff_pct}% reward each time they make a deposit. They also enjoy a ${aff_pct}% bonus added to their balance on each deposit for signing up with your referral link.`,
-          icon: "info",
-          confirmButtonText: "Start Earning",
-          cancelButtonText: "Cancel",
-          showCancelButton: true
-        })
-        .then(c => {
-          if(c.isConfirmed) {
-            if(authLoading) {
-              setHasPendingWalletView(true)
-              setAuthMessage({
-                signIn: "Please sign in to start earning.",
-                signUp: "Please sign up to start earning."
-              })
-      
-            } else if(!user) {
-              setHasPendingWalletView(true)
-              signIn("Please sign in to start earning.", "Please sign up to start earning.")
-              .then(user => {})
-              .catch((e: any) => {})
-      
-            } else if(user) {
-              onPaystackOpen()
-            }
-          }
-        })
-      },
-      onIcon: () => {
-          return <FaMoneyBill />
-      }
-    },
-    {...allTools}
-  ]
-  
   const defaultCurveValue = 350;
   const curveRate = 3;
   const [ curveValue, setCurveValue ] = useState<number>(350)
@@ -188,7 +146,7 @@ const Home = () => {
 
   const { isToolsEditor } = useAdminInfoPermission()
   const menu = useMemo(() => {
-    let menuArray = authLoading ? authLoadingMenu : aff_pct && aff_pct > 0 ? menuAff : menuNoAff;
+    let menuArray = [...(authLoading ? authLoadingMenu : menuNoAff)];
     if (isToolsEditor) {
         menuArray.push({
             title: "Tool Editor",

@@ -5,6 +5,7 @@ export interface PageState {
 export interface Menu {
     title?: string,
     href?: string,
+    nativeNavigation?: boolean,
     onIcon?: (pageState?: PageState) => any,
     onTitle?: (title?: string, pageState?: PageState) => any,
     onClick?: (e?: any, pageState?: {[x: string]: any}) => void,

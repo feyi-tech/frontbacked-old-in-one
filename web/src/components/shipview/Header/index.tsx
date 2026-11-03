@@ -14,6 +14,7 @@ import { Header as HeaderProps, MenuItem } from '../types';
 import { getStatusColor } from '../utils';
 import Loading from '../../widgets/Loading';
 import Link from '../../widgets/Link';
+import { NEW_SITE_HREF, NewSiteBadge } from '../../widgets/NewSiteMenu';
 import useColorValue from '@/root/src/hooks/useColorValue';
 
 
@@ -182,6 +183,11 @@ const Header: React.FC<HeaderProps> = ({
               />
 
               <MenuList bg={cardBg} id="header" zIndex="10">
+                <MI as="a" href={NEW_SITE_HREF} aria-label="New Site" py={2}
+                  bg={cardBg} _hover={{ bg: cardBgHover }}
+                  _focus={{ bg: cardBgHover, outline: "2px solid #059669", outlineOffset: "-2px" }}>
+                  <NewSiteBadge />
+                </MI>
                 {
                   insideMenu.map((item, index) => onMenuOptionState && onMenuOptionState(item.id) != "hide"?  (
                     <MI key={item.id} title={item.title} aria-label={item.title} 

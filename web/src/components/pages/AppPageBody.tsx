@@ -11,6 +11,7 @@ import { LOGO_PATH } from "@/app-config";
 import { useFrontbacked } from 'use-frontbacked';
 import Swal from 'sweetalert2';
 import { useRouter } from 'next/router';
+import { newSiteMenu } from '../widgets/NewSiteMenu';
 
 
 interface AppPageBodyProps {
@@ -183,7 +184,7 @@ const AppPageBody: React.FC<AppPageBodyProps> = ({appName,
         bg={bg} color={color} loadingColor={loadingColor}
 
         /*Nav and sidebar menu*/
-        navMenu={navMenu} sideBarMenu={sideBarMenu} 
+        navMenu={[newSiteMenu, ...(navMenu || [])]} sideBarMenu={sideBarMenu}
         sidebarHeader={null} 
         mobileShowSideBarAsBottomNav={
             mobileShowSideBarAsBottomNav === undefined || mobileShowSideBarAsBottomNav === null? 

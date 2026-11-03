@@ -23,10 +23,11 @@ interface SideBarLinkMenuItem {
     icon?: any,
     [x: string]: any
 }
-const SideBarLinkMenuItem: React.FC<SideBarLinkMenuItem> = ( { children, href, icon, ...props }) => {
+const SideBarLinkMenuItem: React.FC<SideBarLinkMenuItem> = ( { children, href, icon, nativeNavigation, ...props }) => {
     const router = useRouter()
     return (
-        <Link as={MenuItem} icon={icon} href={href} onClick={(e: any) => {
+        <Link as={MenuItem} icon={icon} href={href} nativeNavigation={nativeNavigation} onClick={(e: any) => {
+            if (nativeNavigation) return;
             e.preventDefault()
             router.push(href)
         }} {...props}>
@@ -35,7 +36,7 @@ const SideBarLinkMenuItem: React.FC<SideBarLinkMenuItem> = ( { children, href, i
     )
 }
 export const createMenuOption = (
-    { children, title, onIcon, onTitle, onClick, forceMobileDisplay, href }: MenuType, 
+    { children, title, onIcon, onTitle, onClick, forceMobileDisplay, href, nativeNavigation }: MenuType,
     i: number, router?: any, 
     pageState?: any, color?: any, colorHover?: any, 
     isSideBar?: boolean, navAsSideBar?: boolean, 
@@ -139,7 +140,7 @@ export const createMenuOption = (
                     base: navAsSideBar && forceMobileDisplay? "none" : "block", 
                     lg: navAsSideBar? "none" : "block"
                 }}
-                key={i} href={href || "#"} 
+                key={i} href={href || "#"} nativeNavigation={nativeNavigation}
                 color={color} _hover={{color: colorHover}}
                 icon={onIcon? onIcon(pageState) : null}
                 textTransform="capitalize"
@@ -201,7 +202,7 @@ export const createMenuOption = (
                 return (
                     <Link as={ChakraMenuItem} key={i} className="dropdown-item" 
                     p="7px !important" 
-                    href={href || "#"} color={color} _hover={{color: colorHover}} 
+                    href={href || "#"} nativeNavigation={nativeNavigation} color={color} _hover={{color: colorHover}}
                     display="flex" justifyContent="flex-start" alignItems="center">
                         <Box mr={titleText? "5px" : "0px"}>
                             {onIcon? onIcon(pageState) : null}
@@ -220,7 +221,7 @@ export const createMenuOption = (
                 return (
                     <Link key={i} 
                     display={{base: forceMobileDisplay? "flex" : "none", lg: "flex"}} 
-                    mr={{base: "0.5rem !important", lg: "2rem !important"}} href={href || "#"} 
+                    mr={{base: "0.5rem !important", lg: "2rem !important"}} href={href || "#"} nativeNavigation={nativeNavigation}
                     justifyContent="flex-start" alignItems="center"
                     color={color} _hover={{color: colorHover}}>
                         <Box mr={titleText? "5px" : "0px"}>

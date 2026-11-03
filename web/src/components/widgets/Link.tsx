@@ -7,7 +7,8 @@ import { useRouter } from 'next/router'
 import { FaExternalLinkAlt, FaLink } from 'react-icons/fa';
 
 interface LinkProps {
-    forNav?: any, 
+    forNav?: any,
+    nativeNavigation?: boolean,
     href?: string, 
     isExternal?: boolean, 
     disableExternalIcon?: boolean, 
@@ -20,7 +21,7 @@ interface LinkProps {
     [x: string]: any
 }
 const Link: React.FC<LinkProps> & {localise: (href: string, lang: string) => string} = ({
-    forNav, href, isExternal, disableExternalIcon, showIcon, children, target, 
+    forNav, href, isExternal, disableExternalIcon, showIcon, children, target, nativeNavigation,
     _hover, color, disabled,
     ...props
 }) => {
@@ -42,8 +43,9 @@ const Link: React.FC<LinkProps> & {localise: (href: string, lang: string) => str
             
     }*/
     return (
-        <Text as={L} href={link || "#"} 
+        <Text as={nativeNavigation ? "a" : L} href={link || "#"}
         cursor="pointer"
+        {...(nativeNavigation ? { _focusVisible: { outline: "2px solid #059669", outlineOffset: "3px", borderRadius: "full" } } : {})}
         {...props}
         color={color || forNav? "inherit" : useColorModeValue("colorAccent.light", "colorAccent.dark")}
         target={target || (isExternal? "_blank" : "_self")}
