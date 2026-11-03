@@ -160,7 +160,13 @@ function authenticateBridge(req, options = {}) {
 }
 
 function rejectClassicCreation(res) {
-  return res.status(403).json({ error: 'Create new websites and documents from your main dashboard.', code: 'classic_creation_disabled' });
+  return res.status(403).json({ error: 'This action is not available in Classic.', code: 'classic_creation_disabled' });
+}
+
+function isFreeBankCreation(body) {
+  return body && body.collection === 'banks' && body.dynamicToolId == null &&
+    typeof body.docId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(body.docId) &&
+    body.doc && typeof body.doc === 'object' && !Array.isArray(body.doc) && body.doc.is_freemium === true;
 }
 
 function requireOperationId(identity) {
@@ -276,7 +282,7 @@ function cutoverRouteGuard(req, res, next, env = process.env) {
     return res.status(503).json({ error: 'Wallet updates are temporarily paused. Please try again shortly.', code: 'wallet_migration_paused' });
   }
   if (!isCutoverEnabled(env)) return next();
-  if (req.path === '/create_doc' || req.path === '/clone_r2' || req.path === '/create_chat') return rejectClassicCreation(res);
+  if ((req.path === '/create_doc' && !isFreeBankCreation(req.body)) || req.path === '/clone_r2' || req.path === '/create_chat') return rejectClassicCreation(res);
   if (RETIRED_FINANCIAL_ROUTES.has(req.path)) {
     return res.status(409).json({ error: 'Manage your wallet from your main dashboard.', code: 'classic_wallet_moved' });
   }
@@ -287,7 +293,7 @@ module.exports = {
   ASSERTION_HEADER, INGRESS_ISSUER, INGRESS_AUDIENCE, ClassicBridgeError,
   isCutoverEnabled, readConfig, readSecret, bodyDigest, signAssertion, verifyAssertion,
   financialFlagsConfigured, isWalletMigrationPaused, assertWalletWritesAllowed,
-  authenticateBridge, rawRequestBody, cutoverRouteGuard, rejectClassicCreation,
+  authenticateBridge, rawRequestBody, cutoverRouteGuard, rejectClassicCreation, isFreeBankCreation,
   requireOperationId, toMinorUnits, intentKey, intentReference, sameIntent, validateIntent, requestWallet, resolveIntent,
   verifyFincraSignature,
 };

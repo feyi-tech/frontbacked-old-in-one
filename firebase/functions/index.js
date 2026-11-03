@@ -32,7 +32,7 @@ const getAlatHistory = require('./wema_utils/get_history');
 const { checkAlatDeposits } = require('./wema_utils');
 const { generateFincraCheckoutLink } = require('./fincra');
 const classicBridge = require('./classic-platform-bridge');
-const { updateExistingRecord, renewExistingRecord } = require('./classic-record-operations');
+const { updateExistingRecord, renewExistingRecord, createFreeBankRecord } = require('./classic-record-operations');
 
 
 // Load environment variables from Firebase config
@@ -1373,6 +1373,18 @@ app.post('/create_doc', authenticateFirebaseUser, async (req, res) => {
   if((!collection || typeof collection != "string") && (!dynamicToolId || typeof dynamicToolId != "string")) return res.status(400).json({error: "No data source specified"});
   if(!docId || typeof docId != "string") return res.status(400).json({error: "Empty document id"});
   if(!doc || !(Object.prototype.toString.call(doc) === '[object Object]') || Object.keys(doc).length == 0) return res.status(400).json({error: "Empty document"});
+
+  if (classicBridge.isCutoverEnabled()) {
+    try {
+      const result = await createFreeBankRecord({
+        db: admin.firestore(), identity: req.classicIdentity, collection, dynamicToolId, docId, doc,
+        compileRule: ruleDocToRule, timestamp: FieldValue.serverTimestamp(), rawBody: classicBridge.rawRequestBody(req),
+      });
+      return res.status(200).json(result);
+    } catch (error) {
+      return res.status(error.status || 400).json({ error: 'Your bank could not be saved. Please check the details and try again.', code: error.code || 'classic_creation_failed' });
+    } finally { closeAdmin(); }
+  }
 
   saveDoc(uid, collection, dynamicToolId, docId, doc, false)
   .then(result => {

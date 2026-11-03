@@ -3,7 +3,7 @@
 const {
   ClassicBridgeError, bodyDigest, intentReference, sameIntent, validateIntent,
   requestWallet, resolveIntent, toMinorUnits, requireOperationId,
-  assertWalletWritesAllowed,
+  assertWalletWritesAllowed, isFreeBankCreation, isCutoverEnabled,
 } = require('./classic-platform-bridge');
 
 function assertOwnedRecord(snapshot, uid) {
@@ -123,6 +123,87 @@ async function updateExistingRecord(options) {
     reason: 'classic_record_update', payloadSha256: bodyDigest(rawBody) });
 }
 
+
+function canonicalCreationValue(value) {
+  if (Array.isArray(value)) return `[${value.map(canonicalCreationValue).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${canonicalCreationValue(value[key])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
+function creationPayloadDigest(collection, docId, doc) {
+  const data = { ...doc };
+  // These are assigned by the server and cannot change the saved bank. The
+  // signed ingress assertion still authenticates every original request byte.
+  delete data.createdAt;
+  delete data.updatedAt;
+  return bodyDigest(Buffer.from(canonicalCreationValue({ collection, docId, doc: data })));
+}
+
+// Free Classic creation has no wallet or financial intent. Its own receipt and
+// record are committed together so a retry cannot overwrite or duplicate a bank.
+async function createFreeBankRecord(options) {
+  const { db, identity, collection, dynamicToolId, docId, doc, compileRule, timestamp } = options;
+  if (!isCutoverEnabled() || !identity || identity.classic_eligible !== true ||
+      identity.cohort !== process.env.CLASSIC_MIGRATION_COHORT ||
+      !isFreeBankCreation({ collection, dynamicToolId, docId, doc })) {
+    throw new ClassicBridgeError('classic_creation_disabled', 403);
+  }
+  const operationId = `classic:bank-create:${identity.platform_user_id}:${requireOperationId(identity)}`;
+  const recordRef = db.doc(`banks/${docId}`);
+  const operationRef = db.doc(`classic_platform_creations/${bodyDigest(Buffer.from(operationId))}`);
+  const mappingRef = db.doc(`classic_migration_users/${identity.sub}`);
+  const ruleRef = db.doc('collection_rule/banks');
+  const groupRef = db.doc(`access_groups/${docId}`);
+  const receipt = {
+    operationId, firebaseUid: identity.sub, platformUserId: identity.platform_user_id,
+    cohort: identity.cohort, recordPath: recordRef.path, payloadSha256: creationPayloadDigest(collection, docId, doc),
+    reason: 'classic_free_bank_create', amountMinor: 0,
+  };
+  return db.runTransaction(async (transaction) => {
+    const [mapping, prior, record, ruleSnapshot, group] = await Promise.all([
+      transaction.get(mappingRef), transaction.get(operationRef), transaction.get(recordRef),
+      transaction.get(ruleRef), transaction.get(groupRef),
+    ]);
+    const member = mapping.exists && mapping.data();
+    if (!member || member.enabled !== true || member.firebase_uid !== identity.sub ||
+        member.platform_user_id !== identity.platform_user_id || member.cohort_id !== identity.cohort ||
+        member.project_id !== 'paybulous' || !Number.isSafeInteger(member.session_version) || member.session_version < 0) {
+      throw new ClassicBridgeError('classic_record_forbidden', 403);
+    }
+    if (prior.exists) {
+      const previous = prior.data();
+      if (!Object.keys(receipt).every((key) => previous[key] === receipt[key]) || previous.state !== 'record_committed') {
+        throw new ClassicBridgeError('classic_operation_conflict', 409);
+      }
+      assertOwnedRecord(record, identity.sub);
+      return { docId, totalFieldsUpdated: previous.totalFieldsUpdated, operationId, replayed: true };
+    }
+    if (record.exists || group.exists) throw new ClassicBridgeError('classic_record_exists', 409);
+    if (!ruleSnapshot.exists || ruleSnapshot.data().allow_freemium !== true) {
+      throw new ClassicBridgeError('classic_creation_disabled', 403);
+    }
+    // The original rule compiler validates bank fields. Managed identity and
+    // free-plan fields are always assigned here, never accepted from form data.
+    const rule = compileRule(ruleSnapshot.data(), { ...doc, authorId: 'uid', is_freemium: true, autoRenewSubscription: false }, false, identity.sub);
+    const fields = { ...rule.x, authorId: identity.sub, is_freemium: true, autoRenewSubscription: false, createdAt: timestamp, updatedAt: timestamp };
+    // A new free record must never carry paid renewal state supplied by a client.
+    for (const key of ['subscription_expiry_date', 'subscription_renewed_on', 'subscription_balance_failed_on', 'client_chat_id']) delete fields[key];
+    if (rule.chat_supported === true) {
+      const adminKey = db.collection('classic_keys').doc().id;
+      const clientId = db.collection('classic_keys').doc().id;
+      transaction.create(groupRef, {
+        id: docId, authorId: identity.sub, members: [adminKey, clientId], admins: [adminKey],
+        balance: 0, doc_path: recordRef.path, created_at: timestamp,
+      });
+      fields.client_chat_id = clientId;
+    }
+    transaction.create(recordRef, fields);
+    const totalFieldsUpdated = Object.keys(fields).length;
+    transaction.create(operationRef, { ...receipt, state: 'record_committed', createdAt: timestamp, totalFieldsUpdated });
+    return { docId, totalFieldsUpdated, operationId, replayed: false };
+  });
+}
+
 async function renewExistingRecord(options) {
   assertWalletWritesAllowed();
   const { db, collection, docId, getNextRenewalDate, timestamp, cohort } = options;
@@ -156,4 +237,4 @@ async function renewExistingRecord(options) {
     }, reason: 'classic_subscription_renewal', payloadSha256 });
 }
 
-module.exports = { assertOwnedRecord, runExistingRecordOperation, updateExistingRecord, renewExistingRecord };
+module.exports = { assertOwnedRecord, runExistingRecordOperation, updateExistingRecord, createFreeBankRecord, renewExistingRecord };
