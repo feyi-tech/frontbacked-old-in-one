@@ -62,8 +62,16 @@ async function runExistingRecordOperation(options) {
       assertOwnedRecord(currentRecord, identity.sub);
       assertWalletWritesAllowed();
       if (!sameVersion(currentRecord, initialSnapshot)) throw new ClassicBridgeError('classic_record_changed', 409);
-      // update(), rather than merge-set(), cannot create a missing document.
-      transaction.update(recordRef, { ...fields, authorId: currentRecord.data().authorId });
+      const savedFields = { ...fields, authorId: currentRecord.data().authorId };
+      if (options.dynamicToolId) {
+        // Dynamic tool field IDs contain literal dots (for example Status.text).
+        // update() interprets those dots as paths and leaves the published field
+        // unchanged. FieldPath's single segment preserves each complete field ID
+        // while update() still requires the existing record at commit time.
+        transaction.update(recordRef, ...Object.entries(savedFields).flatMap(([key, value]) => [options.fieldPath(key), value]));
+      } else {
+        transaction.update(recordRef, savedFields);
+      }
       transaction.create(operationRef, {
         ...intent, action: 'debit', state: 'record_committed', createdAt: timestamp, committedAt: timestamp,
         totalFieldsUpdated: Object.keys(fields).length,
@@ -97,6 +105,7 @@ async function updateExistingRecord(options) {
   if ((!collection && !dynamicToolId) || (collection && dynamicToolId) || !doc || typeof doc !== 'object' || Array.isArray(doc)) {
     throw new ClassicBridgeError('classic_record_invalid', 400);
   }
+  if (dynamicToolId && typeof options.fieldPath !== 'function') throw new ClassicBridgeError('classic_record_configuration', 503);
   const operationId = `classic:update:${requireOperationId(identity)}`;
   const recordRef = db.doc(`${collection || 'other_tools_data'}/${docId}`);
   const initialSnapshot = await recordRef.get();

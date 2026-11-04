@@ -140,6 +140,9 @@ class Ref {
   constructor(db, path) { this.db = db; this.path = path; this.id = path.split('/').at(-1); }
   async get() { return this.db.snapshot(this.path); }
 }
+class LiteralFieldPath {
+  constructor(key) { this.segments = [key]; }
+}
 class DB {
   constructor(records) { this.records = new Map(Object.entries(records).map(([path, data]) => [path, { data, version: 1 }])); this.chain = Promise.resolve(); }
   doc(path) { return new Ref(this, path); }
@@ -151,12 +154,42 @@ class DB {
   async runTransaction(callback) {
     const prior = this.chain; let release; this.chain = new Promise((resolve) => { release = resolve; }); await prior;
     try {
-      const writes = [];
-      const result = await callback({ get: async (ref) => this.snapshot(ref.path), create: (ref, data) => writes.push({ ref, data, create: true }), update: (ref, data) => writes.push({ ref, data }) });
-      for (const { ref, create } of writes) { if (create && this.records.has(ref.path)) throw new Error('exists'); if (!create && !this.records.has(ref.path)) throw new Error('missing'); }
-      for (const { ref, data, create } of writes) { const old = this.records.get(ref.path); this.records.set(ref.path, { data: create ? { ...data } : { ...old.data, ...data }, version: (old?.version || 0) + 1 }); }
-      if (this.throwAfterCommit) { this.throwAfterCommit = false; throw new Error('network lost after commit'); }
-      return result;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const writes = [], reads = new Map();
+        const result = await callback({
+          get: async (ref) => { reads.set(ref.path, this.records.get(ref.path)?.version); return this.snapshot(ref.path); },
+          create: (ref, data) => writes.push({ ref, data, kind: 'create' }),
+          update: (ref, ...args) => {
+            const fields = args.length === 1 ? Object.entries(args[0]).map(([key, value]) => [key.split('.'), value]) :
+              Array.from({ length: args.length / 2 }, (_, index) => {
+                assert.ok(args[index * 2] instanceof LiteralFieldPath);
+                return [args[index * 2].segments, args[index * 2 + 1]];
+              });
+            writes.push({ ref, fields, kind: 'update' });
+          },
+        });
+        const beforeCommit = this.beforeCommit; this.beforeCommit = null;
+        if (beforeCommit) beforeCommit();
+        // Firestore retries the callback if a read record changed or vanished.
+        if ([...reads].some(([path, version]) => this.records.get(path)?.version !== version)) continue;
+        for (const { ref, kind } of writes) { if (kind === 'create' && this.records.has(ref.path)) throw new Error('exists'); if (kind === 'update' && !this.records.has(ref.path)) throw new Error('missing'); }
+        for (const { ref, data, fields, kind } of writes) {
+          const old = this.records.get(ref.path);
+          let saved = kind === 'create' ? { ...data } : { ...old?.data };
+          if (kind === 'update') {
+            // The object overload splits dots; a single FieldPath segment does not.
+            for (const [parts, value] of fields) {
+              let target = saved;
+              for (const part of parts.slice(0, -1)) target = target[part] = { ...target[part] };
+              target[parts.at(-1)] = value;
+            }
+          }
+          this.records.set(ref.path, { data: saved, version: (old?.version || 0) + 1 });
+        }
+        if (this.throwAfterCommit) { this.throwAfterCommit = false; throw new Error('network lost after commit'); }
+        return result;
+      }
+      throw new Error('transaction contention');
     } finally { release(); }
   }
 }
@@ -165,6 +198,120 @@ function fixture(price = 10) {
   const walletCalls = [];
   return { db, walletCalls, options: { db, identity, collection: 'banks', docId: 'oldRecord', doc: { title: 'Updated', is_freemium: false }, rawBody, timestamp: 'server-timestamp', compileRule: (rule, doc) => ({ update_price: rule.update_price, x: { title: doc.title } }), wallet: async (command) => { walletCalls.push(command); return { operationId: command.operationId, status: 'reserved', amountMinor: command.amountMinor }; } } };
 }
+
+function dynamicFixture(price = 0) {
+  const dynamicToolId = 'shippingTool', docId = 'shippingRecord';
+  const statusKey = 'Shipping_Status@small.select', errorKey = 'error_message.textarea';
+  const doc = { [statusKey]: 'error_message', [errorKey]: 'Delivery on hold!', is_freemium: false };
+  const db = new DB({
+    [`other_tools_data/${docId}`]: {
+      authorId: identity.sub, toolId: dynamicToolId, is_freemium: false,
+      [statusKey]: 'in_transit', [errorKey]: '', 'Tracking Number.text': 'KEEP-123',
+    },
+    [`other_tools/${dynamicToolId}`]: { update_price: price },
+  });
+  const walletCalls = [];
+  return { db, walletCalls, statusKey, errorKey, options: {
+    db, identity, dynamicToolId, docId, doc, timestamp: 'server-timestamp',
+    fieldPath: key => new LiteralFieldPath(key),
+    rawBody: Buffer.from(JSON.stringify({ dynamicToolId, docId, doc })),
+    compileRule: (rule, data) => ({ update_price: rule.update_price, x: { ...data, updatedAt: 'server-timestamp' } }),
+    wallet: async (command) => { walletCalls.push(command); return { operationId: command.operationId, status: 'reserved', amountMinor: command.amountMinor }; },
+  } };
+}
+
+test('dynamic shipping status and error update the literal fields read by the published site', async () => {
+  const { db, options, walletCalls, statusKey, errorKey } = dynamicFixture();
+  const existing = db.records.get('other_tools_data/shippingRecord').data;
+  existing['Shipping_Status@small'] = { select: 'old shadow value' };
+  existing.error_message = { textarea: 'old shadow message' };
+  await updateExistingRecord(options);
+  const saved = db.records.get('other_tools_data/shippingRecord').data;
+  assert.equal(saved[statusKey], 'error_message'); assert.equal(saved[errorKey], 'Delivery on hold!');
+  assert.equal(saved['Tracking Number.text'], 'KEEP-123');
+  assert.equal(saved.authorId, identity.sub); assert.equal(saved.toolId, options.dynamicToolId);
+  assert.deepEqual(saved['Shipping_Status@small'], { select: 'old shadow value' });
+  assert.deepEqual(saved.error_message, { textarea: 'old shadow message' });
+  assert.equal(walletCalls.length, 0);
+});
+
+test('dynamic paid retries preserve the original literal fields and reserve the shared wallet once', async () => {
+  const { db, options, walletCalls, statusKey, errorKey } = dynamicFixture(10);
+  await updateExistingRecord(options);
+  const retry = await updateExistingRecord(options);
+  assert.equal(retry.replayed, true); assert.equal(walletCalls.length, 1);
+  assert.equal(walletCalls[0].amountMinor, 1000);
+  const saved = db.records.get('other_tools_data/shippingRecord').data;
+  assert.equal(saved[statusKey], 'error_message'); assert.equal(saved[errorKey], 'Delivery on hold!');
+  await assert.rejects(updateExistingRecord({ ...options, rawBody: Buffer.from('changed request') }), error => error.code === 'classic_operation_conflict');
+  assert.equal(walletCalls.length, 1);
+});
+
+test('dynamic saves reject missing, foreign-owner, and wrong-tool records before charging', async () => {
+  for (const scenario of ['missing', 'owner', 'tool']) {
+    const { db, options, walletCalls } = dynamicFixture(10);
+    const record = db.records.get('other_tools_data/shippingRecord');
+    if (scenario === 'missing') db.records.delete('other_tools_data/shippingRecord');
+    if (scenario === 'owner') record.data.authorId = 'another-user';
+    if (scenario === 'tool') record.data.toolId = 'another-tool';
+    await assert.rejects(updateExistingRecord(options), error => error.code === (scenario === 'missing' ? 'classic_record_missing' : 'classic_record_forbidden'));
+    assert.equal(walletCalls.length, 0);
+  }
+});
+
+test('dynamic saves require literal field paths before accessing records or reserving funds', async () => {
+  const { options, walletCalls } = dynamicFixture(10);
+  await assert.rejects(updateExistingRecord({ ...options, fieldPath: undefined,
+    db: new Proxy({}, { get() { throw new Error('database must not be accessed'); } }) }),
+  error => error.code === 'classic_record_configuration');
+  assert.equal(walletCalls.length, 0);
+});
+
+test('a dynamic record deleted between transaction read and commit is never recreated', async () => {
+  const { db, options } = dynamicFixture();
+  db.beforeCommit = () => db.records.delete('other_tools_data/shippingRecord');
+  await assert.rejects(updateExistingRecord(options), error => error.code === 'classic_record_missing');
+  assert.equal(db.records.has('other_tools_data/shippingRecord'), false);
+  assert.equal(db.records.has(bridge.intentReference(db, 'classic:update:action-123').path), false);
+});
+
+test('a concurrent dynamic change cancels its paid reservation without overwriting the newer data', async () => {
+  const { db, options, statusKey } = dynamicFixture(10), actions = [];
+  db.beforeCommit = () => {
+    const record = db.records.get('other_tools_data/shippingRecord');
+    db.records.set('other_tools_data/shippingRecord', { data: { ...record.data, [statusKey]: 'Delivered' }, version: record.version + 1 });
+  };
+  options.wallet = async command => { actions.push(command.action); return { operationId: command.operationId, status: 'reserved', amountMinor: command.amountMinor }; };
+  await assert.rejects(updateExistingRecord(options), error => error.code === 'classic_record_changed');
+  assert.equal(db.records.get('other_tools_data/shippingRecord').data[statusKey], 'Delivered');
+  assert.deepEqual(actions, ['reserve', 'cancel']);
+});
+
+test('an ambiguous dynamic save commits its original receipt without resending or refunding the change', async () => {
+  const { db, options, walletCalls, statusKey } = dynamicFixture(10);
+  db.throwAfterCommit = true;
+  const result = await updateExistingRecord(options);
+  assert.equal(result.replayed, true);
+  assert.equal(db.records.get('other_tools_data/shippingRecord').data[statusKey], 'error_message');
+  assert.deepEqual(walletCalls.map(command => command.action), ['reserve', 'commit']);
+  assert.equal((await updateExistingRecord(options)).replayed, true);
+  assert.equal(walletCalls.length, 2);
+});
+
+for (const [collection, before, update] of [
+  ['banks', { accountBalance: 200 }, { accountBalance: 300 }],
+  ['flights', { flightStatus: 'Scheduled' }, { flightStatus: 'Delayed' }],
+  ['shipments', { shippingStatus: 'inTransit', errorMessage: '' }, { shippingStatus: 'errorMessage', errorMessage: 'Delivery on hold!' }],
+]) test(`static ${collection} saves remain visible on the original published record`, async () => {
+  const { db, options, walletCalls } = fixture(0);
+  db.records.delete('banks/oldRecord'); db.records.delete('collection_rule/banks');
+  db.records.set(`${collection}/oldRecord`, { data: { authorId: identity.sub, is_freemium: false, ...before, preserved: true }, version: 1 });
+  db.records.set(`collection_rule/${collection}`, { data: { update_price: 0 }, version: 1 });
+  await updateExistingRecord({ ...options, collection, doc: { ...update, is_freemium: false },
+    compileRule: rule => ({ update_price: rule.update_price, x: update }) });
+  assert.deepEqual(db.records.get(`${collection}/oldRecord`).data, { authorId: identity.sub, is_freemium: false, ...update, preserved: true });
+  assert.equal(walletCalls.length, 0);
+});
 
 test('free existing-record update performs no wallet call and cannot create a record', async () => {
   const { db, walletCalls, options } = fixture(0);

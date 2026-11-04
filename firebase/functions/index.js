@@ -1406,6 +1406,7 @@ app.post('/update_doc', authenticateFirebaseUser, async (req, res) => {
     try {
       const result = await updateExistingRecord({
         db: admin.firestore(), identity: req.classicIdentity, collection, dynamicToolId, docId, doc,
+        fieldPath: (key) => new admin.firestore.FieldPath(key),
         compileRule: ruleDocToRule, timestamp: FieldValue.serverTimestamp(), rawBody: classicBridge.rawRequestBody(req),
       });
       return res.status(200).json(result);
